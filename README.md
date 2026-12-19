@@ -29,12 +29,14 @@ Choose one of the following installation methods.
 
 #### Option 1: npm
 
-Install the React adapter and its peer dependencies:
+Install the React adapter and its peer dependencies (pin to the release version):
 
 ```bash
-npm install @tooinfinity/laravel-datatable-react react react-dom @inertiajs/react @tanstack/react-table @radix-ui/react-dropdown-menu
+npm install @tooinfinity/laravel-datatable-react@^0.1.0 react react-dom @inertiajs/react @tanstack/react-table@^9.3.1 @radix-ui/react-dropdown-menu@^2.3.0
 npm install -D @types/react
 ```
+
+The `@tooinfinity/laravel-datatable-react` package follows semantic versioning; pin the version you use so upgrades are deliberate.
 
 Import the component and types:
 
@@ -52,6 +54,15 @@ With Tailwind CSS 4, register the package in your application stylesheet. For `r
 ```
 
 The components use semantic color tokens such as `bg-primary` and `text-muted-foreground`; see the [Tailwind setup guide](https://tooinfinity.github.io/laravel-datatable/getting-started.html#npm-package) to define them.
+
+#### Compatibility
+
+| Laravel | PHP | Status |
+|---------|-----|--------|
+| 12.x | 8.3+ | ✅ Supported |
+| 13.x | 8.3+ | ✅ Supported |
+
+See [docs/compatibility.md](docs/compatibility.md) for full details.
 
 #### Option 2: shadcn registry
 
@@ -73,7 +84,13 @@ npx shadcn@latest add @laravel-datatable/data-table
 
 This installs editable component source files into your application. You own the installed files and can customize them as needed.
 
-For reproducible installations, use the registry JSON from a specific release tag instead of `main`.
+For reproducible installations, use the registry JSON from a specific release tag instead of `main`. For a 1.0.0 release, use `v1.0.0`:
+
+```bash
+npx shadcn@latest add https://raw.githubusercontent.com/tooinfinity/laravel-datatable/v1.0.0/public/r/data-table.json
+```
+
+The configured URL follows the repository's default branch. For a reproducible version-pinned install, use the release tag's registry JSON URL directly instead (replace `v0.2.1` with the desired tag, such as `v1.0.0` for the 1.0.0 release):
 
 ## Usage
 
@@ -162,6 +179,7 @@ The component handles pagination, sorting, searching, and filtering through Iner
 **[Read the documentation](https://tooinfinity.github.io/laravel-datatable/)** for detailed installation options, backend and frontend usage, configuration, and the response contract.
 
 - [Changelog](CHANGELOG.md)
+- [Compatibility](docs/compatibility.md)
 - [Contributing](https://github.com/tooinfinity/laravel-datatable/blob/main/.github/CONTRIBUTING.md)
 - [Security policy](https://github.com/tooinfinity/laravel-datatable/blob/main/.github/SECURITY.md)
 

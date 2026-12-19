@@ -52,7 +52,7 @@ try {
   assert.ok(archive.files.some(({ path: filePath }) => filePath.endsWith('/index.d.ts')));
   assert.ok(archive.files.some(({ path: filePath }) => filePath === 'LICENSE.md'));
   assert.ok(
-    archive.files.every(({ path: filePath }) => filePath === 'package.json' || filePath === 'LICENSE.md' || filePath.startsWith('dist/')),
+    archive.files.every(({ path: filePath }) => filePath === 'package.json' || filePath === 'LICENSE.md' || filePath === 'README.md' || filePath.startsWith('dist/')),
     'the package should contain only metadata, the license, and built distribution files'
   );
 

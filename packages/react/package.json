@@ -25,7 +25,8 @@
   "files": [
     "dist/index.js",
     "dist/types/packages",
-    "LICENSE.md"
+    "LICENSE.md",
+    "README.md"
   ],
   "sideEffects": false,
   "publishConfig": {
