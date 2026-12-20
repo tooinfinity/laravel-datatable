@@ -25,19 +25,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Setup Node.js
+        uses: ./.github/actions/setup-node
       - name: Configure Pages
         uses: actions/configure-pages@v5
-      - name: Build site
-        uses: actions/jekyll-build-pages@v1
-        with:
-          source: ./docs
-          destination: ./_site
+      - name: Install dependencies
+        run: npm ci
+      - name: Build VitePress site
+        run: npm run docs:build
       - name: Upload site
         if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3
         with:
-          path: ./_site
+          path: docs/.vitepress/dist
 
   deploy:
     if: github.event_name != 'pull_request'
