@@ -1,5 +1,4 @@
 ---
-layout: page
 title: Request and response contract
 ---
 

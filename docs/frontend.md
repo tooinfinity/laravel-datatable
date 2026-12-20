@@ -1,9 +1,8 @@
 ---
-layout: page
 title: React frontend
 ---
 
-The React adapter supports two installation styles: an npm package managed by your application, or editable source installed from the shadcn registry. See [Getting started]({{ '/getting-started.html' | relative_url }}) for setup instructions.
+The React adapter supports two installation styles: an npm package managed by your application, or editable source installed from the shadcn registry. See [Getting started](./getting-started.html) for setup instructions.
 
 ## Render a table
 
@@ -19,7 +18,7 @@ For the shadcn registry, import the copied source from your app:
 import { DataTable, type DataTableResponse } from '@/components/data-table';
 ```
 
-Pass the response returned by the Laravel [backend builder]({{ '/backend.html' | relative_url }}):
+Pass the response returned by the Laravel [backend builder](./backend.html):
 
 ```tsx
 type User = {
@@ -39,7 +38,6 @@ export default function UsersPage({ users }: { users: DataTableResponse<User> })
 
 Use `cells` for custom cell rendering, `actions` for a trailing row actions cell, and `columns` to override TanStack column definitions:
 
-{% raw %}
 ```tsx
 <DataTable
     data={users}
@@ -51,7 +49,6 @@ Use `cells` for custom cell rendering, `actions` for a trailing row actions cell
     columns={[{ id: 'email', header: 'Email address' }]}
 />
 ```
-{% endraw %}
 
 The server remains authoritative for sorting, searching, and filtering: client column overrides can disable a server capability, but cannot enable one the backend did not declare.
 
@@ -85,7 +82,6 @@ By default, visits use the current page URL. Set `url` to use a same-origin path
 
 `visitOptions` is forwarded to Inertia and supports options such as `replace`, `preserveScroll`, `preserveState`, `only`, `except`, `headers`, and visit lifecycle callbacks. Use `onError` to handle validation errors. HTTP and network failures can be handled with `visitOptions.onHttpException` and `visitOptions.onNetworkError`.
 
-{% raw %}
 ```tsx
 <DataTable
     data={users}
@@ -96,7 +92,6 @@ By default, visits use the current page URL. Set `url` to use a same-origin path
     visitOptions={{ preserveScroll: true }}
 />
 ```
-{% endraw %}
 
 ## Types
 

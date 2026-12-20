@@ -10,6 +10,8 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
+    "docs:dev": "vitepress dev docs",
+    "docs:build": "vitepress build docs",
     "test": "vitest run",
     "test:contract": "vitest run --config vitest.contract.config.ts",
     "test:watch": "vitest",
@@ -54,6 +56,7 @@
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.75.0",
     "vite": "^8.4.2",
+    "vitepress": "^1.6.4",
     "vitest": "^5.1.2",
     "vitest-axe": "^0.1.0"
   },
