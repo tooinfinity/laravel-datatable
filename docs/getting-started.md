@@ -113,5 +113,5 @@ Required shadcn primitives (automatically installed for the registry method):
 - `skeleton`
 
 Registry npm dependencies (automatically installed for the registry method):
-- `@tanstack/react-table@^9.3.1` (TanStack Table v9)
+- `@tanstack/react-table@^9.0.0` (TanStack Table v9)
 - `@inertiajs/react`

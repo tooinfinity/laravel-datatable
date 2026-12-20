@@ -29,14 +29,14 @@ Choose one of the following installation methods.
 
 #### Option 1: npm
 
-Install the React adapter and its peer dependencies (pin to the release version):
+Install the React adapter and its peer dependencies (installing the compatible release range):
 
 ```bash
-npm install @tooinfinity/laravel-datatable-react@^0.1.0 react react-dom @inertiajs/react @tanstack/react-table@^9.3.1 @radix-ui/react-dropdown-menu@^2.3.0
+npm install @tooinfinity/laravel-datatable-react@^0.1.0 react react-dom @inertiajs/react @tanstack/react-table@^9.0.0 @radix-ui/react-dropdown-menu@^2.3.0
 npm install -D @types/react
 ```
 
-The `@tooinfinity/laravel-datatable-react` package follows semantic versioning; pin the version you use so upgrades are deliberate.
+The `@tooinfinity/laravel-datatable-react` package follows semantic versioning; the command installs the compatible `0.1.x` release range.
 
 Import the component and types:
 
