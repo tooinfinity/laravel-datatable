@@ -1,31 +1,19 @@
 # Release Notes
 
-## [Unreleased](https://github.com/tooinfinity/laravel-datatable/compare/v0.2.1...HEAD)
+## [Unreleased](https://github.com/tooinfinity/laravel-datatable/compare/v1.0.0...HEAD)
 
 - refactor: isolate Laravel query-builder state ([#234](https://github.com/tooinfinity/laravel-datatable/issues/234)) ([09a1c14](https://github.com/tooinfinity/laravel-datatable/commit/09a1c14ab2681357ed1f6502f4ecdf22365010e3))
-
 - perf: reuse cached response-key schema lookups ([#217](https://github.com/tooinfinity/laravel-datatable/issues/217)) ([58473b6](https://github.com/tooinfinity/laravel-datatable/commit/58473b6e563a2cf481457a7382a2de22087e3e4d))
-
 - fix: align Composer runtime dependencies ([#216](https://github.com/tooinfinity/laravel-datatable/issues/216)) ([566b5cf](https://github.com/tooinfinity/laravel-datatable/commit/566b5cf914426bd1596609a2c3cfd386e923beb6))
-
 - fix: validate pagination configuration ([#215](https://github.com/tooinfinity/laravel-datatable/issues/215)) ([975a4b8](https://github.com/tooinfinity/laravel-datatable/commit/975a4b8d418a84978d7b627ae0e35a0a4a4e1324))
-
 - fix: reject mismatched column aliases ([#214](https://github.com/tooinfinity/laravel-datatable/issues/214)) ([c28dc4b](https://github.com/tooinfinity/laravel-datatable/commit/c28dc4b3d93581b55d279484041d9be0be84eebe))
-
 - fix: strip eager-loaded relations from exposeAll ([#213](https://github.com/tooinfinity/laravel-datatable/issues/213)) ([45470be](https://github.com/tooinfinity/laravel-datatable/commit/45470be011eccaaf59e1e28c419fbf0cefd66df4))
-
 - docs: clarify cross-driver search behavior ([#204](https://github.com/tooinfinity/laravel-datatable/issues/204)) ([d946508](https://github.com/tooinfinity/laravel-datatable/commit/d946508d01773531ee7c9b2c596ee6557acc93f5))
-
 - fix: isolate DataTable query state ([#206](https://github.com/tooinfinity/laravel-datatable/issues/206)) ([242cf66](https://github.com/tooinfinity/laravel-datatable/commit/242cf66f2bf2b53857cc7832a0bc6f8c82e89e5d))
-
 - fix: avoid PHP 8.4 array helpers ([#202](https://github.com/tooinfinity/laravel-datatable/issues/202)) ([f9e4fce](https://github.com/tooinfinity/laravel-datatable/commit/f9e4fce77fbdfb7b7b758978f62e05dd49814b3d))
-
 - docs: document reserved filter-value sentinels ([#177](https://github.com/tooinfinity/laravel-datatable/issues/177)) ([7a4f252](https://github.com/tooinfinity/laravel-datatable/commit/7a4f252682b13e2f4f8098ee1d54d8b9dfeb0165))
-
 - refactor: inject TableColumns into QueryProcessor ([#178](https://github.com/tooinfinity/laravel-datatable/issues/178)) ([94b990f](https://github.com/tooinfinity/laravel-datatable/commit/94b990fdd2af4ad94e955f3edd27bbdad4481799))
-
 - fix: count multibyte input lengths consistently ([#175](https://github.com/tooinfinity/laravel-datatable/issues/175)) ([487c904](https://github.com/tooinfinity/laravel-datatable/commit/487c904029b7be5614c4c62d1105c2d5b56e0209))
-
 - remove unused lastSentRef from useDataTable ([#183](https://github.com/tooinfinity/laravel-datatable/issues/183)) ([04f4719](https://github.com/tooinfinity/laravel-datatable/commit/04f471906b13b3560190a57343b2ec11c1e731dc))
 - remove unused onDataChange option ([#174](https://github.com/tooinfinity/laravel-datatable/issues/174)) ([31ce1b5](https://github.com/tooinfinity/laravel-datatable/commit/31ce1b51176b7359a9dc51a0f9f8748038196d68))
 - expose configured maximum sort columns to the frontend ([#176](https://github.com/tooinfinity/laravel-datatable/issues/176)) ([14f3799](https://github.com/tooinfinity/laravel-datatable/commit/14f3799a467ee740601faa176525e498c037e286))
@@ -33,17 +21,14 @@
 - fix boolean filter selection persistence after server responses ([#180](https://github.com/tooinfinity/laravel-datatable/issues/180)) ([81f1944](https://github.com/tooinfinity/laravel-datatable/commit/81f1944592f38d2f4f51e7a9b0c8fa9fea3b2290))
 - return 422 for malformed filter requests ([#179](https://github.com/tooinfinity/laravel-datatable/issues/179)) ([d037cb5](https://github.com/tooinfinity/laravel-datatable/commit/d037cb59f1f28a3dc1974e64521e435796211634))
 - add regression tests for PostgreSQL search and wildcard filtering on non-text columns ([#181](https://github.com/tooinfinity/laravel-datatable/issues/181)) ([e8ad5daa](https://github.com/tooinfinity/laravel-datatable/commit/e8ad5daa82e51eb0b1b39ad9fa87232dfbe0bbff))
-- clarify custom search escaping contract and preserve current behavior ([#165](https://github.com/tooinfinity/laravel-datatable/issues/165)) ([f92f472](https://github.com/tooinfinity/laravel-datatable/commit/f92f472c53b7d04f95d7c37c911416e6095ce9b4))
 
 ## [0.2.1](https://github.com/tooinfinity/laravel-datatable/compare/v0.2.0...v0.2.1) (2026-11-29)
-
 
 ### Bug Fixes
 
 * reject duplicate DataTable column identifiers during configuration ([#167](https://github.com/tooinfinity/laravel-datatable/issues/167)) ([8b78fc7](https://github.com/tooinfinity/laravel-datatable/commit/8b78fc70a2c4fb0edc986b44153a297a45ab2619))
 
 ## [0.2.0](https://github.com/tooinfinity/laravel-datatable/compare/v0.1.0...v0.2.0) (2026-11-28)
-
 
 ### Features
 
@@ -53,11 +38,9 @@
 
 ## [0.1.0](https://github.com/tooinfinity/laravel-datatable/compare/v0.0.1...v0.1.0) (2026-11-28)
 
-
 ### Breaking Changes
 
 * **security:** restrict response data to declared columns by default — add client-required fields to `columns()`, use `->responseKey('id')` to include an additional row key, or use `->exposeAll()` to restore the previous unrestricted behavior ([#58](https://github.com/tooinfinity/laravel-datatable/issues/58)) ([b658ac2](https://github.com/tooinfinity/laravel-datatable/commit/b658ac28fc67032aca9d65f8d8473a30202b089a))
-
 
 ### Features
 
@@ -75,7 +58,6 @@
 * simplify frontend installation with native shadcn registry ([#145](https://github.com/tooinfinity/laravel-datatable/issues/145)) ([d631967](https://github.com/tooinfinity/laravel-datatable/commit/d6319675131022b89d278b2873adf4e223194503))
 * **ui:** move filters from column headers to toolbar beside search field ([#94](https://github.com/tooinfinity/laravel-datatable/issues/94)) ([622177d](https://github.com/tooinfinity/laravel-datatable/commit/622177d76ae231ec534064ac948dc0c1b9da996f))
 * validate default sort at construction time ([ed0fe03](https://github.com/tooinfinity/laravel-datatable/commit/ed0fe03efb8e2a39f4f2f308be65a06b350dc34f))
-
 
 ### Bug Fixes
 
@@ -111,11 +93,9 @@
 * **ui:** use accessible menu selection items for filter options ([#135](https://github.com/tooinfinity/laravel-datatable/issues/135)) ([5ca1f52](https://github.com/tooinfinity/laravel-datatable/commit/5ca1f5233b74483f4b8c505260117b69a72ae25d))
 * **workbench:** developer environment and test models ([#4](https://github.com/tooinfinity/laravel-datatable/issues/4)) ([5f77c90](https://github.com/tooinfinity/laravel-datatable/commit/5f77c901e8a8de9a3861205b501d03582c73da24))
 
-
 ### Reverts
 
 * remove shadcn maintenance automation ([#150](https://github.com/tooinfinity/laravel-datatable/issues/150)) ([84724ec](https://github.com/tooinfinity/laravel-datatable/commit/84724ec1a2a5aa348e308619d33301761f3b65ba))
-
 
 ### Miscellaneous Chores
 
@@ -151,3 +131,103 @@ Server-side DataTables for Laravel + Inertia 3 with React 19, TanStack Table v9,
 - Laravel 12.x / 13.x
 - PHP 8.4+
 - Testbench 10.x / 11.x
+
+## [v1.0.0](https://github.com/tooinfinity/laravel-datatable/compare/v1.0.0...v1.0.0) - 2026-12-20
+
+### Laravel DataTable v1.0.0
+
+The first stable release of Laravel DataTable.
+
+This release provides the Laravel package and React adapter with coordinated 1.0.0 versions.
+
+#### Packages
+
+Laravel: tooinfinity/laravel-datatable — 1.0.0
+
+React: @tooinfinity/laravel-datatable-react — 1.0.0
+
+#### Installation
+
+##### Laravel
+
+composer require tooinfinity/laravel-datatable:^1.0
+
+##### React
+
+npm install @tooinfinity/laravel-datatable-react@^1.0
+
+#### Compatibility
+
+Refer to the package documentation for supported Laravel, PHP, React, and TanStack Table versions.
+
+<!-- Release notes generated using configuration in .github/release.yml at main -->
+#### What's Changed
+
+##### Other Changes
+
+* refactor: adopt Spatie-style changelog workflow and remove Release Please by @tooinfinity in https://github.com/tooinfinity/laravel-datatable/pull/170
+* fix: clarify custom search escaping contract and preserve current behavior (#165) by @tooinfinity in https://github.com/tooinfinity/laravel-datatable/pull/169
+* refactor(release): replace release-please with Spatie-style changelog workflow by @tooinfinity in https://github.com/tooinfinity/laravel-datatable/pull/171
+* Revert "refactor(release): replace release-please with Spatie-style changelog workflow" by @tooinfinity in https://github.com/tooinfinity/laravel-datatable/pull/172
+* docs(changelog): standardize Unreleased section and release guidelines by @tooinfinity in https://github.com/tooinfinity/laravel-datatable/pull/173
+* fix: return 422 for malformed filter requests by @tooinfinity in https://github.com/tooinfinity/laravel-datatable/pull/184
+* fix: document and test PostgreSQL ILIKE on non-text columns by @tooinfinity in https://github.com/tooinfinity/laravel-datatable/pull/185
+* fix: persist boolean filter Yes/No selection after server responses (#180) by @tooinfinity in https://github.com/tooinfinity/laravel-datatable/pull/186
+* fix: isolate shadcn CLI dependency installation by @tooinfinity in https://github.com/tooinfinity/laravel-datatable/pull/187
+* feat: add multi_select filter type by @tooinfinity in https://github.com/tooinfinity/laravel-datatable/pull/189
+* build(deps): bump actions/cache from 4.2.3 to 6.1.0 by @dependabot\[bot\] in https://github.com/tooinfinity/laravel-datatable/pull/192
+* build(deps): bump stefanzweifel/git-auto-commit-action from 5 to 7 by @dependabot\[bot\] in https://github.com/tooinfinity/laravel-datatable/pull/191
+* feat: support independent DataTable query state by @tooinfinity in https://github.com/tooinfinity/laravel-datatable/pull/193
+* feat: expose max_sorts to frontend configuration by @tooinfinity in https://github.com/tooinfinity/laravel-datatable/pull/195
+* fix: remove unused onDataChange option by @tooinfinity in https://github.com/tooinfinity/laravel-datatable/pull/196
+* refactor: remove unused data table code (#183) by @tooinfinity in https://github.com/tooinfinity/laravel-datatable/pull/197
+* fix: count multibyte input lengths consistently by @tooinfinity in https://github.com/tooinfinity/laravel-datatable/pull/198
+* fix: clarify Column::field() contract by @tooinfinity in https://github.com/tooinfinity/laravel-datatable/pull/200
+* refactor: inject TableColumns into QueryProcessor by @tooinfinity in https://github.com/tooinfinity/laravel-datatable/pull/201
+* docs: document reserved filter-value sentinels by @tooinfinity in https://github.com/tooinfinity/laravel-datatable/pull/207
+* fix: avoid PHP 8.4 array helpers by @tooinfinity in https://github.com/tooinfinity/laravel-datatable/pull/208
+* ci: pin write-enabled changelog actions to SHAs by @tooinfinity in https://github.com/tooinfinity/laravel-datatable/pull/209
+* fix: isolate query state between DataTable handles by @tooinfinity in https://github.com/tooinfinity/laravel-datatable/pull/210
+* docs: clarify cross-driver search behavior by @tooinfinity in https://github.com/tooinfinity/laravel-datatable/pull/211
+* fix(sorting): deduplicate repeated sort columns by @tooinfinity in https://github.com/tooinfinity/laravel-datatable/pull/212
+* fix: prevent exposeAll from serializing eager-loaded relations by @tooinfinity in https://github.com/tooinfinity/laravel-datatable/pull/238
+* fix: reject mismatched column aliases by @tooinfinity in https://github.com/tooinfinity/laravel-datatable/pull/239
+* fix: validate pagination configuration and preserve response consistency by @tooinfinity in https://github.com/tooinfinity/laravel-datatable/pull/240
+* fix: align Composer runtime dependencies by @tooinfinity in https://github.com/tooinfinity/laravel-datatable/pull/241
+* perf: reuse cached schema lookups for response keys by @tooinfinity in https://github.com/tooinfinity/laravel-datatable/pull/242
+* build(deps): bump CodSpeedHQ/action from 5.8.0 to 5.8.1 by @dependabot\[bot\] in https://github.com/tooinfinity/laravel-datatable/pull/243
+* fix: validate relation types before queries by @tooinfinity in https://github.com/tooinfinity/laravel-datatable/pull/244
+* fix: avoid redundant wildcard response projections by @tooinfinity in https://github.com/tooinfinity/laravel-datatable/pull/245
+* docs: update response contract example by @tooinfinity in https://github.com/tooinfinity/laravel-datatable/pull/247
+* refactor: consolidate table-name parsing by @tooinfinity in https://github.com/tooinfinity/laravel-datatable/pull/248
+* refactor!: simplify DataTable query entry points by @tooinfinity in https://github.com/tooinfinity/laravel-datatable/pull/249
+* fix: define schema metadata cache lifecycle by @tooinfinity in https://github.com/tooinfinity/laravel-datatable/pull/250
+* chore: standardize frontend package management (#224) by @tooinfinity in https://github.com/tooinfinity/laravel-datatable/pull/251
+* ci: consolidate registry verification by @tooinfinity in https://github.com/tooinfinity/laravel-datatable/pull/257
+* chore: resolve Paratest version constraint (#225) by @tooinfinity in https://github.com/tooinfinity/laravel-datatable/pull/258
+* fix(ci): test Windows in parallel by @tooinfinity in https://github.com/tooinfinity/laravel-datatable/pull/259
+* test: enforce 100% PHP statement coverage by @tooinfinity in https://github.com/tooinfinity/laravel-datatable/pull/260
+* fix: handle stateless Inertia request errors by @tooinfinity in https://github.com/tooinfinity/laravel-datatable/pull/261
+* feat: add typed column filter types by @tooinfinity in https://github.com/tooinfinity/laravel-datatable/pull/262
+* fix: clarify queryKey request precedence by @tooinfinity in https://github.com/tooinfinity/laravel-datatable/pull/263
+* perf: defer DataTable response projection until serialization (#232) by @tooinfinity in https://github.com/tooinfinity/laravel-datatable/pull/264
+* test: assert value-object API contracts by @tooinfinity in https://github.com/tooinfinity/laravel-datatable/pull/265
+* refactor: isolate Laravel query-builder state by @tooinfinity in https://github.com/tooinfinity/laravel-datatable/pull/266
+* fix: avoid named argument coupling in pagination by @tooinfinity in https://github.com/tooinfinity/laravel-datatable/pull/267
+* test: verify Illuminate expression floors by @tooinfinity in https://github.com/tooinfinity/laravel-datatable/pull/268
+* test: cover publishing and query shapes by @tooinfinity in https://github.com/tooinfinity/laravel-datatable/pull/269
+* feat: expose frontend-independent query result by @tooinfinity in https://github.com/tooinfinity/laravel-datatable/pull/274
+* feat: split frontend workspace boundaries by @tooinfinity in https://github.com/tooinfinity/laravel-datatable/pull/275
+* build(deps-dev): bump postcss from 8.5.34 to 8.5.35 by @dependabot\[bot\] in https://github.com/tooinfinity/laravel-datatable/pull/279
+* build(deps-dev): bump eslint from 10.16.0 to 10.17.0 by @dependabot\[bot\] in https://github.com/tooinfinity/laravel-datatable/pull/278
+* build(deps): bump stefanzweifel/git-auto-commit-action from 7.2.1 to 7.3.1 by @dependabot\[bot\] in https://github.com/tooinfinity/laravel-datatable/pull/277
+* build(deps): bump stefanzweifel/changelog-updater-action from 1.13.3 to 1.13.4 by @dependabot\[bot\] in https://github.com/tooinfinity/laravel-datatable/pull/276
+* test: add shared contract testing by @tooinfinity in https://github.com/tooinfinity/laravel-datatable/pull/280
+* feat: publish React adapter through npm and shadcn registry by @tooinfinity in https://github.com/tooinfinity/laravel-datatable/pull/281
+* feat!: rename Laravel DataTable package by @tooinfinity in https://github.com/tooinfinity/laravel-datatable/pull/282
+* docs: simplify README and add Pages docs by @tooinfinity in https://github.com/tooinfinity/laravel-datatable/pull/283
+* ci: add safe npm release publishing by @tooinfinity in https://github.com/tooinfinity/laravel-datatable/pull/284
+* docs: migrate GitHub Pages from Jekyll to VitePress by @tooinfinity in https://github.com/tooinfinity/laravel-datatable/pull/286
+* feat: align packages to 1.0.0 for stable release by @tooinfinity in https://github.com/tooinfinity/laravel-datatable/pull/285
+
+**Full Changelog**: https://github.com/tooinfinity/laravel-datatable/compare/v0.2.1...v1.0.0
