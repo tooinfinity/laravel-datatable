@@ -36,7 +36,7 @@ npm install @tooinfinity/laravel-datatable-react@^1.0.0 react react-dom @inertia
 npm install -D @types/react
 ```
 
-The `@tooinfinity/laravel-datatable-react` package follows semantic versioning; the command installs the compatible `1.0.x` release range.
+The `@tooinfinity/laravel-datatable-react` package follows semantic versioning; the command installs the compatible `1.x` release range.
 
 Import the component and types:
 
