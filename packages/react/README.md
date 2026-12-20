@@ -7,7 +7,7 @@ React DataTable adapter for Laravel Inertia applications.
 Install the package and its peer dependencies:
 
 ```bash
-npm install @tooinfinity/laravel-datatable-react@^0.1.0 react react-dom @inertiajs/react @tanstack/react-table@^9.0.0 @radix-ui/react-dropdown-menu@^2.3.0
+npm install @tooinfinity/laravel-datatable-react@^1.0.0 react react-dom @inertiajs/react @tanstack/react-table@^9.0.0 @radix-ui/react-dropdown-menu@^2.3.0
 npm install -D @types/react
 ```
 
