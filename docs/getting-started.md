@@ -114,3 +114,17 @@ Required shadcn primitives (automatically installed for the registry method):
 Registry npm dependencies (automatically installed for the registry method):
 - `@tanstack/react-table@^9.0.0` (TanStack Table v9)
 - `@inertiajs/react`
+
+### Registry component compatibility
+
+The registry copies the following UI component files into your application, and only `table.tsx` structurally mirrors the upstream shadcn/ui `Table` primitive:
+
+- `resources/js/components/ui/table.tsx` — upstream shadcn/ui `Table` primitive
+- `resources/js/components/ui/button.tsx` — package-maintained compatibility shim
+- `resources/js/components/ui/input.tsx` — package-maintained compatibility shim
+- `resources/js/components/ui/select.tsx` — package-maintained compatibility shim
+- `resources/js/components/ui/checkbox.tsx` — package-maintained compatibility shim
+- `resources/js/components/ui/dropdown-menu.tsx` — package-maintained compatibility shim
+- `resources/js/components/ui/skeleton.tsx` — package-maintained compatibility shim
+
+The six compatibility shims provide the UI roles required by the DataTable registry, but they are not verified copies of their upstream shadcn/ui counterparts and are not guaranteed to track upstream shadcn/ui changes. Consumers should not assume that all seven components are byte-identical to their upstream equivalents, or expect clean `shadcn diff` results for every component.
