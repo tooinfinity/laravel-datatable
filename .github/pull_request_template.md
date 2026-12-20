@@ -31,5 +31,4 @@ Run and confirm:
 - [ ] Each commit is meaningful (coherent commit history)
 - [ ] Branch is rebased on `main` and free of merge conflicts
 - [ ] SemVer impact considered (see `CONTRIBUTING.md`)
-- [ ] `CHANGELOG.md` updated for user-facing changes
 - [ ] Docs / README updated for user-facing changes

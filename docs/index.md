@@ -16,4 +16,4 @@ Server-side data tables for Laravel and Inertia, with React components for searc
 - [Request and response contract](./contract.html)
 - [Compatibility](./compatibility.html)
 
-[GitHub repository](https://github.com/tooinfinity/laravel-datatable) · [Changelog](https://github.com/tooinfinity/laravel-datatable/blob/main/CHANGELOG.md) · [MIT license](https://github.com/tooinfinity/laravel-datatable/blob/main/LICENSE.md)
+[GitHub repository](https://github.com/tooinfinity/laravel-datatable) · [Changelog](https://github.com/tooinfinity/laravel-datatable/releases) · [MIT license](https://github.com/tooinfinity/laravel-datatable/blob/main/LICENSE.md)
