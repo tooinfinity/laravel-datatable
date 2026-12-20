@@ -64,4 +64,4 @@ Generated artifacts (`public/r/`) are produced by `npm run registry:validate` an
 
 - For significant changes, open an issue first to discuss the approach.
 - Fork, branch, code, test, commit, push locally. To open a PR, run `gh pr create --template-file .github/pull_request_template.md` so the PR follows the repo template.
-- PRs must pass `composer test` and `composer lint:check`, include tests for changed behavior, update `CHANGELOG.md` and docs/README for user-facing changes, and rebase on `main`.
+- PRs must pass `composer test` and `composer lint:check`, include tests for changed behavior, and update docs/README for user-facing changes, and rebase on `main`.

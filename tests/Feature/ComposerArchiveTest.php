@@ -78,7 +78,6 @@ it('ships only runtime package files in the composer archive', function (): void
     sort($topLevelEntries);
 
     expect($topLevelEntries)->toBe([
-        'CHANGELOG.md',
         'LICENSE.md',
         'README.md',
         'composer.json',

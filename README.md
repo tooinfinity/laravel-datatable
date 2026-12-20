@@ -178,7 +178,7 @@ The component handles pagination, sorting, searching, and filtering through Iner
 
 **[Read the documentation](https://tooinfinity.github.io/laravel-datatable/)** for detailed installation options, backend and frontend usage, configuration, and the response contract.
 
-- [Changelog](CHANGELOG.md)
+- [Changelog](https://github.com/tooinfinity/laravel-datatable/releases)
 - [Compatibility](docs/compatibility.md)
 - [Contributing](https://github.com/tooinfinity/laravel-datatable/blob/main/.github/CONTRIBUTING.md)
 - [Security policy](https://github.com/tooinfinity/laravel-datatable/blob/main/.github/SECURITY.md)
