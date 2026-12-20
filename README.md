@@ -32,11 +32,11 @@ Choose one of the following installation methods.
 Install the React adapter and its peer dependencies (installing the compatible release range):
 
 ```bash
-npm install @tooinfinity/laravel-datatable-react@^0.1.0 react react-dom @inertiajs/react @tanstack/react-table@^9.0.0 @radix-ui/react-dropdown-menu@^2.3.0
+npm install @tooinfinity/laravel-datatable-react@^1.0.0 react react-dom @inertiajs/react @tanstack/react-table@^9.0.0 @radix-ui/react-dropdown-menu@^2.3.0
 npm install -D @types/react
 ```
 
-The `@tooinfinity/laravel-datatable-react` package follows semantic versioning; the command installs the compatible `0.1.x` release range.
+The `@tooinfinity/laravel-datatable-react` package follows semantic versioning; the command installs the compatible `1.x` release range.
 
 Import the component and types:
 
@@ -189,7 +189,7 @@ The `Publish npm package` GitHub Actions workflow uses npm trusted publishing (G
 
 ```html
 <!-- npm-publish: true -->
-<!-- npm-version: 0.1.0 -->
+<!-- npm-version: 1.0.0 -->
 ```
 
 `npm-version` must match `packages/react/package.json`. Releases without the opt-in marker do not publish. To test without a release, run `Publish npm package` with **Run workflow**; this performs the package and registry checks and `npm publish --dry-run` only.
