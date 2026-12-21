@@ -3,10 +3,10 @@
 import React, { type ReactNode, useState, useMemo } from 'react';
 import { type ReactTable, type RowData } from '@tanstack/react-table';
 import type { DataTableColumnMeta, DataTableFeatures } from './table-features';
-import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
+import { Input } from '../ui/input';
+import { Button } from '../ui/button';
 import { DataTableColumnVisibility } from './data-table-column-visibility';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -17,7 +17,7 @@ import {
     DropdownMenuTrigger,
     DropdownMenuSeparator,
     DropdownMenuLabel,
-} from '@/components/ui/dropdown-menu';
+} from '../ui/dropdown-menu';
 
 export interface DataTableToolbarProps<TData extends RowData = Record<string, unknown>> {
     table?: ReactTable<DataTableFeatures, TData>;

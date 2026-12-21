@@ -23,7 +23,7 @@ The frontend adapter supports two independent installation models. Choose npm fo
 Install the maintained package with its application-level peer dependencies:
 
 ```bash
-npm install @tooinfinity/laravel-datatable-react react react-dom @inertiajs/react @tanstack/react-table @radix-ui/react-dropdown-menu
+npm install @tooinfinity/laravel-datatable-react react react-dom @inertiajs/react @tanstack/react-table
 npm install --save-dev @types/react
 ```
 
@@ -33,9 +33,9 @@ Import the component and public types from the package root:
 import { DataTable, type DataTableResponse } from '@tooinfinity/laravel-datatable-react';
 ```
 
-Supported peer versions are React/React DOM 19, Inertia React 3, TanStack Table 9, and Radix Dropdown Menu `^2.3.0`. The package ships ESM JavaScript and TypeScript declarations; it currently exposes only the package-root entry point. Its compatibility shims and shared core contract are included in the build, so npm consumers do not need a shadcn setup or a private workspace package. Components are package-managed and receive updates through npm releases.
+Supported peer versions are React/React DOM 19, Inertia React 3, and TanStack Table 9. The package ships ESM JavaScript and TypeScript declarations; it currently exposes only the package-root entry point. Its UI primitives are real shadcn-derived implementations bundled inside the package, so npm consumers do not need a shadcn setup, a private workspace package, or separately installed shadcn/Radix primitives. Components are package-managed and receive updates through npm releases.
 
-The components use Tailwind utility classes. With Tailwind CSS v4, register the installed package as a source in your application stylesheet. For `resources/css/app.css`, the path is relative to that stylesheet (adjust it if your stylesheet is elsewhere):
+The components use Tailwind utility classes. With Tailwind CSS v4, register the installed package as a source in your application stylesheet so the component classes are picked up by your Tailwind build. For `resources/css/app.css`, the path is relative to that stylesheet (adjust it if your stylesheet is elsewhere):
 
 ```css
 @import "tailwindcss";
@@ -115,16 +115,19 @@ Registry npm dependencies (automatically installed for the registry method):
 - `@tanstack/react-table@^9.0.0` (TanStack Table v9)
 - `@inertiajs/react`
 
-### Registry component compatibility
+### Registry component ownership
 
-The registry copies the following UI component files into your application, and only `table.tsx` structurally mirrors the upstream shadcn/ui `Table` primitive:
+The registry installs the official upstream shadcn/ui primitives into your application. Consumers own and may customize those installed component source files independently.
 
-- `resources/js/components/ui/table.tsx` — upstream shadcn/ui `Table` primitive
-- `resources/js/components/ui/button.tsx` — package-maintained compatibility shim
-- `resources/js/components/ui/input.tsx` — package-maintained compatibility shim
-- `resources/js/components/ui/select.tsx` — package-maintained compatibility shim
-- `resources/js/components/ui/checkbox.tsx` — package-maintained compatibility shim
-- `resources/js/components/ui/dropdown-menu.tsx` — package-maintained compatibility shim
-- `resources/js/components/ui/skeleton.tsx` — package-maintained compatibility shim
+The registry declares the following upstream shadcn/ui components as dependencies, which the shadcn CLI installs automatically (for Laravel projects, under `resources/js/components/ui/`):
 
-The six compatibility shims provide the UI roles required by the DataTable registry, but they are not verified copies of their upstream shadcn/ui counterparts and are not guaranteed to track upstream shadcn/ui changes. Consumers should not assume that all seven components are byte-identical to their upstream equivalents, or expect clean `shadcn diff` results for every component.
+- `button`
+- `input`
+- `select`
+- `checkbox`
+- `dropdown-menu`
+- `table`
+- `skeleton`
+
+These primitives are the single source of truth for UI design across the registry distribution. They are installed as official shadcn/ui components (New York style) and are not package-maintained compatibility shims. The DataTable registry components import them through the standard application UI path (`@/components/ui/...`), so they resolve to the components you installed and own.
+

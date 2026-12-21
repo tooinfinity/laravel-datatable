@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { TableRow, TableCell } from '@/components/ui/table';
+import { TableRow, TableCell } from '../ui/table';
 
 interface DataTableEmptyProps {
     columns: number;

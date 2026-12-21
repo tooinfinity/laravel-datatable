@@ -19,16 +19,13 @@
     "noUncheckedSideEffectImports": true,
     "paths": {
       "@/*": ["./packages/react/src/*"],
-      "@/components/data-table/contracts": ["./packages/core/src/contracts.ts"],
-      "@/components/ui/*": ["./registry/data-table/components/ui/*"],
-      "@ui/*": ["./registry/data-table/components/ui/*"]
+      "@/components/data-table/contracts": ["./packages/core/src/contracts.ts"]
     }
   },
   "include": [
     "packages/core/src/**/*.ts",
     "packages/react/src/**/*.ts",
     "packages/react/src/**/*.tsx",
-    "registry/data-table/components/ui/**/*.tsx",
     "benchmarks/frontend/**/*.tsx",
     "vitest.config.ts",
     "vite.config.ts",

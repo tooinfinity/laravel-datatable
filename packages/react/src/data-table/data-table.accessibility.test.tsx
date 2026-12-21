@@ -45,7 +45,7 @@ type MenuProps = {
     onOpenChange?: (open: boolean) => void;
 } & Omit<React.HTMLAttributes<HTMLDivElement>, 'children'>;
 
-vi.mock('@/components/ui/dropdown-menu', () => ({
+vi.mock('../ui/dropdown-menu', () => ({
     DropdownMenu: ({ children, open, onOpenChange, ...props }: MenuProps) => (
         <DropdownMenuContext.Provider value={{ open: open ?? false, onOpenChange }}>
             <div data-open={open} {...props}>{children}</div>

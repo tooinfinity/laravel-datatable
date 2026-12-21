@@ -17,8 +17,8 @@ import {
     TableBody,
     TableRow,
     TableCell,
-} from '@/components/ui/table';
-import { Skeleton } from '@/components/ui/skeleton';
+} from '../ui/table';
+import { Skeleton } from '../ui/skeleton';
 import { DataTableToolbar } from './data-table-toolbar';
 import { DataTablePagination } from './data-table-pagination';
 import { DataTableColumnHeader } from './data-table-column-header';

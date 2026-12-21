@@ -59,7 +59,7 @@ try {
   const tarballPath = path.join(packDirectory, archive.filename);
   const bundle = await readFile(path.join(repositoryRoot, 'packages/react/dist/index.js'), 'utf8');
 
-  for (const peer of ['react', 'react/jsx-runtime', '@inertiajs/react', '@tanstack/react-table', '@radix-ui/react-dropdown-menu']) {
+  for (const peer of ['react', 'react/jsx-runtime', '@inertiajs/react', '@tanstack/react-table']) {
     assert.ok(bundle.includes(`from "${peer}"`), `${peer} should remain external`);
   }
 

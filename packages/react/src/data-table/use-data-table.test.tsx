@@ -59,7 +59,7 @@ vi.mock('@tanstack/react-table', () => ({
 // its radio items without this mock. Mirrors the approach in
 // data-table.test.tsx: clicking the trigger toggles the controlled `open`
 // state, and radio items derive `aria-checked` from the shared group value.
-vi.mock('@/components/ui/dropdown-menu', () => {
+vi.mock('../ui/dropdown-menu', () => {
     const DropdownMenuContext = React.createContext<{
         open: boolean;
         onOpenChange: ((open: boolean) => void) | undefined;

@@ -11,9 +11,7 @@ export default defineConfig({
   plugins: [react(), codspeedPlugin()],
   resolve: {
     alias: {
-      '@/components/ui': path.resolve(__dirname, './registry/data-table/components/ui'),
       '@/components/data-table/contracts': path.resolve(__dirname, './packages/core/src/contracts.ts'),
-      '@ui/': path.resolve(__dirname, './registry/data-table/components/ui/'),
     },
     extensions: ['.ts', '.tsx', '.d.ts', '.js', '.jsx'],
   },

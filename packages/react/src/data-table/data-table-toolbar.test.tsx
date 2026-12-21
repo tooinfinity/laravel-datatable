@@ -11,7 +11,7 @@ import { DataTableFilterChip, DataTableToolbar } from './data-table-toolbar';
 // the trigger toggles the controlled `open` state; clicking a checkbox item
 // invokes `onCheckedChange` with the next checked state and keeps the menu
 // open.
-vi.mock('@/components/ui/dropdown-menu', () => {
+vi.mock('../ui/dropdown-menu', () => {
     const DropdownMenuContext = React.createContext<{
         open: boolean;
         onOpenChange: ((open: boolean) => void) | undefined;

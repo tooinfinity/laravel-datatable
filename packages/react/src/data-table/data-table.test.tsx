@@ -43,7 +43,7 @@ type MenuProps = {
     onOpenChange?: (open: boolean) => void;
 } & Omit<React.HTMLAttributes<HTMLDivElement>, 'children'>;
 
-vi.mock('@/components/ui/dropdown-menu', () => ({
+vi.mock('../ui/dropdown-menu', () => ({
     DropdownMenu: ({ children, open, onOpenChange, ...props }: MenuProps) => (
         <DropdownMenuContext.Provider value={{ open: open ?? false, onOpenChange }}>
             <div data-open={open} {...props}>{children}</div>
@@ -320,7 +320,9 @@ describe('DataTable customization', () => {
 
         expect(screen.getByRole('table')).toHaveAttribute('aria-busy', 'false');
 
-        fireEvent.change(screen.getByRole('combobox'), { target: { value: '50' } });
+        const combobox = screen.getByRole('combobox');
+        fireEvent.click(combobox);
+        fireEvent.click(screen.getByRole('option', { name: '50' }));
 
         const options = lastVisitOptions();
 
@@ -340,7 +342,9 @@ describe('DataTable customization', () => {
 
         render(<DataTable data={createData()} onError={onError} />);
 
-        fireEvent.change(screen.getByRole('combobox'), { target: { value: '50' } });
+        const combobox = screen.getByRole('combobox');
+        fireEvent.click(combobox);
+        fireEvent.click(screen.getByRole('option', { name: '50' }));
 
         const options = lastVisitOptions();
 
@@ -809,6 +813,8 @@ describe('DataTable customization', () => {
                 })}
             />
         );
+
+        fireEvent.click(screen.getByRole('combobox'));
 
         const options = screen.getAllByRole('option').map((o) => o.textContent);
         expect(options).toContain('15');
