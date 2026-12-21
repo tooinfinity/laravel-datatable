@@ -328,8 +328,8 @@ describe('DataTable accessibility (issue #36)', () => {
             />
         );
 
-        const chip = screen.getByRole('button', { name: 'Name • 1 selected' });
-        await user.click(chip);
+        const filterButton = screen.getByRole('button', { name: /^Filter/ });
+        await user.click(filterButton);
 
         // getByLabelText returns the associated form control (the input);
         // the <label> element is found by its visible text.
@@ -359,8 +359,8 @@ describe('DataTable accessibility (issue #36)', () => {
         );
 
         // The "Name" column uses filter_type: 'text', so it renders a text filter input.
-        const chip = screen.getByRole('button', { name: 'Name • 1 selected' });
-        await user.click(chip);
+        const filterButton = screen.getByRole('button', { name: /^Filter/ });
+        await user.click(filterButton);
 
         expect(screen.getByLabelText('Filter Name value')).toBeInTheDocument();
     });
@@ -381,13 +381,13 @@ describe('DataTable accessibility (issue #36)', () => {
             />
         );
 
-        const chip = screen.getByRole('button', { name: 'Name • 1 selected' });
-        expect(chip).toHaveAttribute('aria-haspopup', 'true');
-        expect(chip).toHaveAttribute('aria-expanded', 'false');
+        const filterButton = screen.getByRole('button', { name: /^Filter/ });
+        expect(filterButton).toHaveAttribute('aria-haspopup', 'dialog');
+        expect(filterButton).toHaveAttribute('aria-expanded', 'false');
 
         // Toggle behavior (open/close on click) is covered by the DataTable
-        // filter chip dropdown regression tests in data-table.test.tsx.
-        expect(screen.queryByRole('menuitemcheckbox', { name: 'Active' })).not.toBeInTheDocument();
+        // filter menu tests in data-table.test.tsx.
+        expect(screen.queryByRole('checkbox', { name: 'Active' })).not.toBeInTheDocument();
     });
 
     it('marks decorative sort arrow glyphs as hidden', () => {

@@ -11,6 +11,7 @@ export default defineConfig({
   resolve: {
     alias: {
       '@/components/data-table/contracts': path.resolve(__dirname, './packages/core/src/contracts.ts'),
+      '@/lib/utils': path.resolve(__dirname, './packages/react/src/lib/utils.ts'),
     },
   },
   build: {

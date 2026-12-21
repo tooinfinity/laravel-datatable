@@ -257,6 +257,27 @@ function capturedColumns(result: ReturnType<typeof useDataTable>) {
     return (result.table as unknown as { columns: Array<Record<string, unknown>> }).columns;
 }
 
+/** Minimal table double supplying the methods the toolbar components read. */
+function createToolbarTable(columns: Array<Record<string, unknown>>) {
+    const normalized = columns.map((column) => ({
+        ...column,
+        getCanSort: () => false,
+        getCanHide: () => false,
+        getIsVisible: () => true,
+        toggleVisibility: vi.fn(),
+        getFilterValue: () => undefined,
+        setFilterValue: vi.fn(),
+    }));
+
+    return {
+        getAllLeafColumns: () => normalized,
+        getColumn: (id: string) => normalized.find((column) => column.id === id),
+        state: { sorting: [] },
+        options: {},
+        setSorting: vi.fn(),
+    };
+}
+
 describe('useDataTable', () => {
     beforeEach(() => {
         vi.clearAllMocks();
@@ -1633,24 +1654,20 @@ describe('useDataTable', () => {
         global.location.search = '?filters%5Bstatus%5D%5B%5D=1&filters%5Bstatus%5D%5B%5D=2&page=1';
 
         let capturedResult: ReturnType<typeof useDataTable> | null = null;
-        const table = {
-            getAllLeafColumns: () => [
-                {
-                    id: 'status',
-                    columnDef: {
-                        meta: {
-                            filter_type: 'multi_select',
-                            filterable: true,
-                            searchable: false,
-                            filter_options: numericOptions,
-                        },
-                        header: 'Status',
+        const table = createToolbarTable([
+            {
+                id: 'status',
+                columnDef: {
+                    meta: {
+                        filter_type: 'multi_select',
+                        filterable: true,
+                        searchable: false,
+                        filter_options: numericOptions,
                     },
-                    getIsVisible: () => true,
-                    toggleVisibility: () => {},
+                    header: 'Status',
                 },
-            ],
-        };
+            },
+        ]);
         const TestWrapper = ({ data }: { data: typeof initialData }) => {
             const result = useDataTable({ data });
             capturedResult = result;
@@ -1668,10 +1685,10 @@ describe('useDataTable', () => {
 
         expect(capturedResult!.state.filters).toEqual({ status: ['1', '2'] });
 
-        fireEvent.click(screen.getByRole('button', { name: /^Status/ }));
-        expect(screen.getByRole('menuitemcheckbox', { name: 'One' })).toHaveAttribute('aria-checked', 'true');
-        expect(screen.getByRole('menuitemcheckbox', { name: 'Two' })).toHaveAttribute('aria-checked', 'true');
-        expect(screen.getByRole('menuitemcheckbox', { name: 'Three' })).toHaveAttribute('aria-checked', 'false');
+        fireEvent.click(screen.getByRole('button', { name: /^Filter/ }));
+        expect(screen.getByRole('checkbox', { name: 'One' })).toBeChecked();
+        expect(screen.getByRole('checkbox', { name: 'Two' })).toBeChecked();
+        expect(screen.getByRole('checkbox', { name: 'Three' })).not.toBeChecked();
 
         // Server synchronization echoing string query values preserves all checked options.
         rerender(
@@ -1687,12 +1704,12 @@ describe('useDataTable', () => {
         );
 
         expect(capturedResult!.state.filters).toEqual({ status: ['1', '2'] });
-        expect(screen.getByRole('menuitemcheckbox', { name: 'One' })).toHaveAttribute('aria-checked', 'true');
-        expect(screen.getByRole('menuitemcheckbox', { name: 'Two' })).toHaveAttribute('aria-checked', 'true');
-        expect(screen.getByRole('menuitemcheckbox', { name: 'Three' })).toHaveAttribute('aria-checked', 'false');
+        expect(screen.getByRole('checkbox', { name: 'One' })).toBeChecked();
+        expect(screen.getByRole('checkbox', { name: 'Two' })).toBeChecked();
+        expect(screen.getByRole('checkbox', { name: 'Three' })).not.toBeChecked();
 
         // Selecting a third numeric option preserves the restored string selections.
-        fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Three' }));
+        fireEvent.click(screen.getByRole('checkbox', { name: 'Three' }));
         act(() => vi.advanceTimersByTime(300));
 
         expect(router.visit).toHaveBeenCalledWith(
@@ -1732,24 +1749,20 @@ describe('useDataTable', () => {
             });
 
         let capturedResult: ReturnType<typeof useDataTable> | null = null;
-        const table = {
-            getAllLeafColumns: () => [
-                {
-                    id: 'status',
-                    columnDef: {
-                        meta: {
-                            filter_type: 'multi_select',
-                            filterable: true,
-                            searchable: false,
-                            filter_options: statusOptions,
-                        },
-                        header: 'Status',
+        const table = createToolbarTable([
+            {
+                id: 'status',
+                columnDef: {
+                    meta: {
+                        filter_type: 'multi_select',
+                        filterable: true,
+                        searchable: false,
+                        filter_options: statusOptions,
                     },
-                    getIsVisible: () => true,
-                    toggleVisibility: () => {},
+                    header: 'Status',
                 },
-            ],
-        };
+            },
+        ]);
         const TestWrapper = ({ data }: { data: ReturnType<typeof makeData> }) => {
             const result = useDataTable({ data });
             capturedResult = result;
@@ -1768,9 +1781,9 @@ describe('useDataTable', () => {
         const { rerender } = render(<TestWrapper data={initialData} />);
 
         // 1. Select multiple options (draft, published).
-        fireEvent.click(screen.getByRole('button', { name: /^Status/ }));
-        fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Draft' }));
-        fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Published' }));
+        fireEvent.click(screen.getByRole('button', { name: /^Filter/ }));
+        fireEvent.click(screen.getByRole('checkbox', { name: 'Draft' }));
+        fireEvent.click(screen.getByRole('checkbox', { name: 'Published' }));
         act(() => vi.advanceTimersByTime(300));
 
         expect(router.visit).toHaveBeenLastCalledWith(
@@ -1783,13 +1796,13 @@ describe('useDataTable', () => {
         rerender(<TestWrapper data={firstSelectionData} />);
 
         expect(capturedResult!.state.filters).toEqual({ status: ['draft', 'published'] });
-        expect(screen.getByRole('menuitemcheckbox', { name: 'Draft' })).toHaveAttribute('aria-checked', 'true');
-        expect(screen.getByRole('menuitemcheckbox', { name: 'Published' })).toHaveAttribute('aria-checked', 'true');
-        expect(screen.getByRole('menuitemcheckbox', { name: 'Archived' })).toHaveAttribute('aria-checked', 'false');
+        expect(screen.getByRole('checkbox', { name: 'Draft' })).toBeChecked();
+        expect(screen.getByRole('checkbox', { name: 'Published' })).toBeChecked();
+        expect(screen.getByRole('checkbox', { name: 'Archived' })).not.toBeChecked();
 
         // 2. Change the selection to (draft, archived).
-        fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Published' }));
-        fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Archived' }));
+        fireEvent.click(screen.getByRole('checkbox', { name: 'Published' }));
+        fireEvent.click(screen.getByRole('checkbox', { name: 'Archived' }));
         act(() => vi.advanceTimersByTime(300));
 
         expect(router.visit).toHaveBeenLastCalledWith(
@@ -1802,9 +1815,9 @@ describe('useDataTable', () => {
         rerender(<TestWrapper data={secondSelectionData} />);
 
         expect(capturedResult!.state.filters).toEqual({ status: ['draft', 'archived'] });
-        expect(screen.getByRole('menuitemcheckbox', { name: 'Draft' })).toHaveAttribute('aria-checked', 'true');
-        expect(screen.getByRole('menuitemcheckbox', { name: 'Published' })).toHaveAttribute('aria-checked', 'false');
-        expect(screen.getByRole('menuitemcheckbox', { name: 'Archived' })).toHaveAttribute('aria-checked', 'true');
+        expect(screen.getByRole('checkbox', { name: 'Draft' })).toBeChecked();
+        expect(screen.getByRole('checkbox', { name: 'Published' })).not.toBeChecked();
+        expect(screen.getByRole('checkbox', { name: 'Archived' })).toBeChecked();
 
         // 3. Navigate backward: Inertia restores the previous history entry's props & URL.
         global.location.search = '?filters%5Bstatus%5D%5B%5D=draft&filters%5Bstatus%5D%5B%5D=published&page=1';
@@ -1812,9 +1825,9 @@ describe('useDataTable', () => {
 
         // 4. Verify the previous selection is restored.
         expect(capturedResult!.state.filters).toEqual({ status: ['draft', 'published'] });
-        expect(screen.getByRole('menuitemcheckbox', { name: 'Draft' })).toHaveAttribute('aria-checked', 'true');
-        expect(screen.getByRole('menuitemcheckbox', { name: 'Published' })).toHaveAttribute('aria-checked', 'true');
-        expect(screen.getByRole('menuitemcheckbox', { name: 'Archived' })).toHaveAttribute('aria-checked', 'false');
+        expect(screen.getByRole('checkbox', { name: 'Draft' })).toBeChecked();
+        expect(screen.getByRole('checkbox', { name: 'Published' })).toBeChecked();
+        expect(screen.getByRole('checkbox', { name: 'Archived' })).not.toBeChecked();
 
         // 5. Navigate forward: Inertia restores the newer history entry's props & URL.
         global.location.search = '?filters%5Bstatus%5D%5B%5D=draft&filters%5Bstatus%5D%5B%5D=archived&page=1';
@@ -1822,9 +1835,9 @@ describe('useDataTable', () => {
 
         // 6. Verify the newer selection is restored.
         expect(capturedResult!.state.filters).toEqual({ status: ['draft', 'archived'] });
-        expect(screen.getByRole('menuitemcheckbox', { name: 'Draft' })).toHaveAttribute('aria-checked', 'true');
-        expect(screen.getByRole('menuitemcheckbox', { name: 'Published' })).toHaveAttribute('aria-checked', 'false');
-        expect(screen.getByRole('menuitemcheckbox', { name: 'Archived' })).toHaveAttribute('aria-checked', 'true');
+        expect(screen.getByRole('checkbox', { name: 'Draft' })).toBeChecked();
+        expect(screen.getByRole('checkbox', { name: 'Published' })).not.toBeChecked();
+        expect(screen.getByRole('checkbox', { name: 'Archived' })).toBeChecked();
     });
 
     it('updates existing filter value', () => {
@@ -2602,19 +2615,15 @@ describe('useDataTable', () => {
         let capturedResult: ReturnType<typeof useDataTable> | null = null;
         // Mock table supplying column metadata to the toolbar; the hook drives
         // the filter state that the toolbar renders.
-        const table = {
-            getAllLeafColumns: () => [
-                {
-                    id: 'is_admin',
-                    columnDef: {
-                        meta: { filter_type: 'boolean', filterable: true, searchable: false },
-                        header: 'Is Admin',
-                    },
-                    getIsVisible: () => true,
-                    toggleVisibility: () => {},
+        const table = createToolbarTable([
+            {
+                id: 'is_admin',
+                columnDef: {
+                    meta: { filter_type: 'boolean', filterable: true, searchable: false },
+                    header: 'Is Admin',
                 },
-            ],
-        };
+            },
+        ]);
         const TestWrapper = ({ data }: { data: typeof initialData }) => {
             const result = useDataTable({ data });
             capturedResult = result;
@@ -2633,10 +2642,10 @@ describe('useDataTable', () => {
         // Restored from the server response: hook state drives the toolbar chip.
         expect(capturedResult!.state.filters).toEqual({ is_admin: 'true' });
 
-        // Open the filter menu and verify the Yes radio is checked.
-        fireEvent.click(screen.getByRole('button', { name: /^Is Admin/ }));
-        expect(screen.getByRole('menuitemradio', { name: 'Yes' })).toHaveAttribute('aria-checked', 'true');
-        expect(screen.getByRole('menuitemradio', { name: 'No' })).toHaveAttribute('aria-checked', 'false');
+        // Open the filter menu and verify the Yes option is pressed.
+        fireEvent.click(screen.getByRole('button', { name: /^Filter/ }));
+        expect(screen.getByRole('button', { name: 'Yes' })).toHaveAttribute('aria-pressed', 'true');
+        expect(screen.getByRole('button', { name: 'No' })).toHaveAttribute('aria-pressed', 'false');
 
         // Simulate a server response toggling the boolean filter to "false".
         const updatedData = {
@@ -2649,8 +2658,8 @@ describe('useDataTable', () => {
         rerender(<TestWrapper data={updatedData} />);
 
         expect(capturedResult!.state.filters).toEqual({ is_admin: 'false' });
-        expect(screen.getByRole('menuitemradio', { name: 'No' })).toHaveAttribute('aria-checked', 'true');
-        expect(screen.getByRole('menuitemradio', { name: 'Yes' })).toHaveAttribute('aria-checked', 'false');
+        expect(screen.getByRole('button', { name: 'No' })).toHaveAttribute('aria-pressed', 'true');
+        expect(screen.getByRole('button', { name: 'Yes' })).toHaveAttribute('aria-pressed', 'false');
     });
 
     it('unrelated render does not erase active filter', () => {

@@ -31,6 +31,11 @@ import type {
 } from './types';
 import { dataTableFeatures, type DataTableFeatures } from './table-features';
 import { defaultCellFormatter } from './cell-formatters';
+import {
+    getDataTableSelectColumn,
+    getDataTableSelectionOptions,
+    isDataTableSelectionEnabled,
+} from './data-table-selection';
 
 type ColumnSearchesState = Record<string, string>;
 
@@ -298,6 +303,7 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
     queryKey,
     rowKey,
     enableRowSelection,
+    selection,
     onRowSelectionChange,
 }: DataTableOptions<TData>) {
     const debounceTimersRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
@@ -382,6 +388,27 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
 
     const columnHelper = useMemo(() => createColumnHelper<DataTableFeatures, TData>(), []);
 
+    const selectionEnabled = isDataTableSelectionEnabled(selection);
+    const selectionOptions = getDataTableSelectionOptions<TData>(selection);
+    const selectionColumn = useMemo(
+        () =>
+            selectionEnabled
+                ? getDataTableSelectColumn<TData>({
+                      columnId: selectionOptions.columnId,
+                      selectAllLabel: selectionOptions.selectAllLabel,
+                      selectRowLabel: selectionOptions.selectRowLabel,
+                      enableHiding: selectionOptions.enableHiding,
+                  })
+                : null,
+        [
+            selectionEnabled,
+            selectionOptions.columnId,
+            selectionOptions.selectAllLabel,
+            selectionOptions.selectRowLabel,
+            selectionOptions.enableHiding,
+        ]
+    );
+
     const columns = useMemo<ColumnDef<DataTableFeatures, TData, unknown>[]>(() => {
         const overrides = new Map<string, DataTableColumnDef<TData>>();
 
@@ -453,8 +480,10 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
                 }) as ColumnDef<DataTableFeatures, TData, unknown>
             );
 
+        const selectionColumns = selectionColumn ? [selectionColumn] : [];
+
         if (!actions) {
-            return [...serverColumns, ...clientColumns];
+            return [...selectionColumns, ...serverColumns, ...clientColumns];
         }
 
         const actionsColumn: ColumnDef<DataTableFeatures, TData, unknown> = {
@@ -473,8 +502,15 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
             },
         };
 
-        return [...serverColumns, ...clientColumns, actionsColumn];
-    }, [initialData.columns, columnHelper, columnOverrides, cells, actions]);
+        return [...selectionColumns, ...serverColumns, ...clientColumns, actionsColumn];
+    }, [
+        initialData.columns,
+        columnHelper,
+        columnOverrides,
+        cells,
+        actions,
+        selectionColumn,
+    ]);
 
     const [sorting, setSorting] = useState<SortingState>(
         state.sort.map((s) => ({ id: s.column, desc: s.direction === 'desc' }))
@@ -528,6 +564,15 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
         },
         [onRowSelectionChange]
     );
+
+    const selectedRowIds = useMemo(
+        () => Object.keys(rowSelection).filter((rowId) => rowSelection[rowId]),
+        [rowSelection]
+    );
+    const selectedRowCount = selectedRowIds.length;
+    const clearRowSelection = useCallback(() => {
+        handleRowSelectionChange({});
+    }, [handleRowSelectionChange]);
 
     const pageProps = useInertiaPageProps();
 
@@ -1172,8 +1217,10 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
         return (
             Boolean(state.search) ||
             Object.values(columnSearches).some((v) => Boolean(v)) ||
-            Object.values(state.filters).some(
-                (v) => v !== '' && v !== null && v !== undefined
+            Object.values(state.filters).some((v) =>
+                Array.isArray(v)
+                    ? v.length > 0
+                    : v !== '' && v !== null && v !== undefined
             )
         );
     }, [state.search, columnSearches, state.filters]);
@@ -1196,7 +1243,7 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
         onColumnFiltersChange: setColumnFilters,
         onColumnVisibilityChange: handleColumnVisibilityChange,
         onRowSelectionChange: handleRowSelectionChange,
-        enableRowSelection,
+        enableRowSelection: enableRowSelection ?? (selectionEnabled ? true : undefined),
         manualPagination: true,
         manualSorting: true,
         manualFiltering: true,
@@ -1258,6 +1305,9 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
         isFiltered,
         rowSelection,
         setRowSelection,
+        selectedRowIds,
+        selectedRowCount,
+        clearRowSelection,
         perPageOptions,
         columnSearches,
         isLoading,

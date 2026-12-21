@@ -55,9 +55,13 @@ describe('DataTablePagination narrow-viewport behavior', () => {
 
         expect(screen.getByRole('button', { name: 'First page' })).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Previous page' })).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Page 1' })).toBeInTheDocument();
+        expect(screen.getByText('Page 1 of 10')).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Next page' })).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Last page' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'First page' })).toBeDisabled();
+        expect(screen.getByRole('button', { name: 'Previous page' })).toBeDisabled();
+        expect(screen.getByRole('button', { name: 'Next page' })).toBeEnabled();
+        expect(screen.getByRole('button', { name: 'Last page' })).toBeEnabled();
     });
 
     it('lets the control buttons wrap predictably instead of forcing page overflow', () => {
@@ -124,7 +128,7 @@ describe('DataTablePagination summary', () => {
         expect(summary).toBe('Showing 26 to 50 of 50 results');
     });
 
-    it('shows the clamped page indicator and marks the last page active when current_page exceeds last_page', () => {
+    it('shows the clamped page indicator and disables forward navigation when current_page exceeds last_page', () => {
         render(
             <DataTablePagination
                 currentPage={3}
@@ -136,10 +140,9 @@ describe('DataTablePagination summary', () => {
         );
 
         expect(screen.getByText(/Showing/).textContent).toBe('Showing 26 to 50 of 50 results');
-        expect(screen.getByText(/Page 2 of 2/)).toBeInTheDocument();
-
-        const lastPageButton = screen.getByRole('button', { name: 'Page 2' });
-        expect(lastPageButton).toHaveAttribute('aria-current', 'page');
+        expect(screen.getByText('Page 2 of 2')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Next page' })).toBeDisabled();
+        expect(screen.getByRole('button', { name: 'Last page' })).toBeDisabled();
     });
 
     it('shows the zero-results wording when there are no records', () => {
@@ -202,11 +205,11 @@ describe('DataTablePagination accessibility', () => {
         expect(status).toHaveTextContent('Showing 1 to 25 of 250 results');
     });
 
-    it('keeps existing pagination interactions working', () => {
+    it('keeps first, previous, next, and last pagination interactions working', () => {
         const onPageChange = vi.fn();
         render(
             <DataTablePagination
-                currentPage={1}
+                currentPage={3}
                 perPage={25}
                 onPageChange={onPageChange}
                 totalPages={10}
@@ -214,7 +217,13 @@ describe('DataTablePagination accessibility', () => {
             />
         );
 
+        fireEvent.click(screen.getByRole('button', { name: 'First page' }));
+        expect(onPageChange).toHaveBeenLastCalledWith(1);
+        fireEvent.click(screen.getByRole('button', { name: 'Previous page' }));
+        expect(onPageChange).toHaveBeenLastCalledWith(2);
         fireEvent.click(screen.getByRole('button', { name: 'Next page' }));
-        expect(onPageChange).toHaveBeenCalledWith(2);
+        expect(onPageChange).toHaveBeenLastCalledWith(4);
+        fireEvent.click(screen.getByRole('button', { name: 'Last page' }));
+        expect(onPageChange).toHaveBeenLastCalledWith(10);
     });
 });

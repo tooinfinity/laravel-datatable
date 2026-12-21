@@ -1,5 +1,6 @@
 import * as React from 'react';
 import * as DropdownMenuPrimitive from '@radix-ui/react-dropdown-menu';
+import { Check, Circle } from 'lucide-react';
 
 import { cn } from '../lib/utils';
 
@@ -7,10 +8,53 @@ const DropdownMenu = DropdownMenuPrimitive.Root;
 const DropdownMenuTrigger = DropdownMenuPrimitive.Trigger;
 const DropdownMenuLabel = DropdownMenuPrimitive.Label;
 const DropdownMenuItem = DropdownMenuPrimitive.Item;
-const DropdownMenuCheckboxItem = DropdownMenuPrimitive.CheckboxItem;
 const DropdownMenuRadioGroup = DropdownMenuPrimitive.RadioGroup;
-const DropdownMenuRadioItem = DropdownMenuPrimitive.RadioItem;
 const DropdownMenuSeparator = DropdownMenuPrimitive.Separator;
+
+const DropdownMenuCheckboxItem = React.forwardRef<
+    React.ElementRef<typeof DropdownMenuPrimitive.CheckboxItem>,
+    React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.CheckboxItem>
+>(({ className, children, checked, ...props }, ref) => (
+    <DropdownMenuPrimitive.CheckboxItem
+        ref={ref}
+        checked={checked}
+        className={cn(
+            'relative flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-xs outline-none transition-colors focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
+            className,
+        )}
+        {...props}
+    >
+        <span className="flex size-4 shrink-0 items-center justify-center">
+            <DropdownMenuPrimitive.ItemIndicator>
+                <Check className="size-3.5" aria-hidden="true" />
+            </DropdownMenuPrimitive.ItemIndicator>
+        </span>
+        <span className="min-w-0 flex-1">{children}</span>
+    </DropdownMenuPrimitive.CheckboxItem>
+));
+DropdownMenuCheckboxItem.displayName = DropdownMenuPrimitive.CheckboxItem.displayName;
+
+const DropdownMenuRadioItem = React.forwardRef<
+    React.ElementRef<typeof DropdownMenuPrimitive.RadioItem>,
+    React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.RadioItem>
+>(({ className, children, ...props }, ref) => (
+    <DropdownMenuPrimitive.RadioItem
+        ref={ref}
+        className={cn(
+            'relative flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-xs outline-none transition-colors focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
+            className,
+        )}
+        {...props}
+    >
+        <span className="flex size-4 shrink-0 items-center justify-center">
+            <DropdownMenuPrimitive.ItemIndicator>
+                <Circle className="size-2 fill-current" aria-hidden="true" />
+            </DropdownMenuPrimitive.ItemIndicator>
+        </span>
+        <span className="min-w-0 flex-1">{children}</span>
+    </DropdownMenuPrimitive.RadioItem>
+));
+DropdownMenuRadioItem.displayName = DropdownMenuPrimitive.RadioItem.displayName;
 
 const DropdownMenuContent = React.forwardRef<
     React.ElementRef<typeof DropdownMenuPrimitive.Content>,

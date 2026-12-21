@@ -4,6 +4,7 @@ import { userEvent } from '@testing-library/user-event';
 import * as React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DataTable } from './data-table';
+import { DataTableColumnVisibility } from './data-table-column-visibility';
 import { DataTableFilterChip } from './data-table-toolbar';
 import type { DataTableResponse } from './types';
 
@@ -283,6 +284,76 @@ describe('DataTable customization', () => {
         expect(screen.getAllByRole('menuitemcheckbox')).toHaveLength(3);
     });
 
+    it('keeps the built-in selection column out of the column visibility menu', () => {
+        render(
+            <DataTable
+                data={createData()}
+                selection={true}
+                actions={({ row }) => <button>Edit {row.name}</button>}
+            />
+        );
+
+        expect(
+            screen.getAllByRole('menuitemcheckbox').map((item) => item.textContent),
+        ).toEqual(['ID', 'Name', 'Status']);
+    });
+
+    it('renders the view options trigger and toggles column visibility', async () => {
+        const user = userEvent.setup();
+        render(
+            <DataTable
+                data={createData({
+                    columns: [
+                        { name: 'name', label: 'Name', sortable: false, searchable: false, filterable: false, hidden: false },
+                        { name: 'status', label: 'Status', sortable: false, searchable: false, filterable: false, hidden: false },
+                    ],
+                })}
+            />
+        );
+
+        expect(screen.getByRole('columnheader', { name: 'Status' })).toBeInTheDocument();
+
+        const viewButton = screen.getByRole('button', { name: 'View columns' });
+        expect(viewButton).toHaveTextContent('View');
+
+        const statusItem = screen.getByRole('menuitemcheckbox', { name: 'Status' });
+        expect(statusItem).toHaveAttribute('aria-checked', 'true');
+        await user.click(statusItem);
+
+        expect(screen.queryByRole('columnheader', { name: 'Status' })).not.toBeInTheDocument();
+        expect(screen.getByRole('menuitemcheckbox', { name: 'Status' })).toHaveAttribute(
+            'aria-checked',
+            'false',
+        );
+    });
+
+    it('keeps DataTableColumnVisibility as a backwards-compatible wrapper', () => {
+        function Wrapper() {
+            const table = {
+                getAllLeafColumns: () => [
+                    {
+                        id: 'name',
+                        columnDef: { header: 'Name', meta: {} },
+                        getIsVisible: () => true,
+                        getCanHide: () => true,
+                        toggleVisibility: vi.fn(),
+                    },
+                ],
+            };
+
+            return (
+                <DataTableColumnVisibility
+                    table={table as unknown as React.ComponentProps<typeof DataTableColumnVisibility>['table']}
+                />
+            );
+        }
+
+        render(<Wrapper />);
+
+        expect(screen.getByRole('button', { name: 'Columns' })).toBeInTheDocument();
+        expect(screen.getByRole('menuitemcheckbox', { name: 'Name' })).toBeInTheDocument();
+    });
+
     it('calls onRowClick with the clicked row', () => {
         const onRowClick = vi.fn();
 
@@ -455,7 +526,7 @@ describe('DataTable customization', () => {
         expect(screen.getByRole('button', { name: 'Reset filters' })).toBeInTheDocument();
     });
 
-    it('moves filter controls to a toolbar chip beside the search field', async () => {
+    it('moves filter controls to a toolbar filter menu beside the search field', async () => {
         const user = userEvent.setup();
         render(
             <DataTable
@@ -475,20 +546,21 @@ describe('DataTable customization', () => {
             />
         );
 
-        // Filter chip lives in the toolbar beside the global search field
-        expect(screen.getByRole('button', { name: 'Name • 1 selected' })).toBeInTheDocument();
+        // Filter menu lives in the toolbar beside the global search field.
+        const filterButton = screen.getByRole('button', { name: /^Filter/ });
+        expect(filterButton).toHaveTextContent('1');
 
-        // Clicking the chip opens a dropdown with the column's filter controls
-        await user.click(screen.getByRole('button', { name: 'Name • 1 selected' }));
+        // Clicking the filter button opens the column's filter controls.
+        await user.click(filterButton);
         expect(screen.getByLabelText('Filter Name value')).toBeInTheDocument();
 
-        // Column headers stay clean: only the sort indicator, no filter dropdown
+        // Column headers stay clean: only the sort indicator, no filter menu.
         const table = screen.getByRole('table');
-        expect(within(table).queryByRole('button', { name: /Name •/ })).not.toBeInTheDocument();
+        expect(within(table).queryByRole('button', { name: /^Filter/ })).not.toBeInTheDocument();
         expect(within(table).getByRole('button', { name: /Sort by Name/ })).toBeInTheDocument();
     });
 
-    it('shows the selected count on a filter chip for multi-value filters', async () => {
+    it('shows the active filter count for multi-value filters', async () => {
         const user = userEvent.setup();
         render(
             <DataTable
@@ -521,13 +593,14 @@ describe('DataTable customization', () => {
             />
         );
 
-        expect(screen.getByRole('button', { name: 'Status • 2 selected' })).toBeInTheDocument();
+        const filterButton = screen.getByRole('button', { name: /^Filter/ });
+        expect(filterButton).toHaveTextContent('2');
 
-        // Opening the chip should show the restored multi-value options as checked.
-        await user.click(screen.getByRole('button', { name: 'Status • 2 selected' }));
-        expect(screen.getByRole('menuitemcheckbox', { name: 'Active' })).toHaveAttribute('aria-checked', 'true');
-        expect(screen.getByRole('menuitemcheckbox', { name: 'Inactive' })).toHaveAttribute('aria-checked', 'true');
-        expect(screen.getByRole('menuitemcheckbox', { name: 'Archived' })).toHaveAttribute('aria-checked', 'false');
+        // Opening the filter menu should show the restored options as checked.
+        await user.click(filterButton);
+        expect(screen.getByRole('checkbox', { name: 'Active' })).toBeChecked();
+        expect(screen.getByRole('checkbox', { name: 'Inactive' })).toBeChecked();
+        expect(screen.getByRole('checkbox', { name: 'Archived' })).not.toBeChecked();
     });
 
     it('keeps a filter entrypoint for eligible columns when no filter is active', async () => {
@@ -542,20 +615,21 @@ describe('DataTable customization', () => {
             />
         );
 
-        // No filters are active, but the column still offers an entrypoint to
+        // No filters are active, but the menu still offers an entrypoint to
         // start filtering or searching beside the global search field.
-        expect(screen.getByRole('button', { name: 'Name' })).toBeInTheDocument();
+        const filterButton = screen.getByRole('button', { name: 'Filter' });
+        expect(filterButton).toBeInTheDocument();
 
-        // Closed state: filter controls are hidden until the chip is opened.
+        // Closed state: filter controls are hidden until the menu is opened.
         expect(screen.queryByLabelText('Search Name')).not.toBeInTheDocument();
         expect(screen.queryByLabelText('Filter Name value')).not.toBeInTheDocument();
 
-        await user.click(screen.getByRole('button', { name: 'Name' }));
+        await user.click(filterButton);
         expect(screen.getByLabelText('Search Name')).toBeInTheDocument();
         expect(screen.getByLabelText('Filter Name value')).toBeInTheDocument();
     });
 
-    it('toggles the filter dropdown open and closed, preserving aria-expanded', async () => {
+    it('toggles the filter menu open and closed, preserving aria-expanded', async () => {
         const user = userEvent.setup();
         render(
             <DataTable
@@ -587,18 +661,18 @@ describe('DataTable customization', () => {
             />
         );
 
-        const chip = screen.getByRole('button', { name: 'Status • 1 selected' });
-        expect(chip).toHaveAttribute('aria-haspopup', 'true');
-        expect(chip).toHaveAttribute('aria-expanded', 'false');
-        expect(screen.queryByRole('menuitemcheckbox', { name: 'Active' })).not.toBeInTheDocument();
+        const filterButton = screen.getByRole('button', { name: /^Filter/ });
+        expect(filterButton).toHaveAttribute('aria-haspopup', 'dialog');
+        expect(filterButton).toHaveAttribute('aria-expanded', 'false');
+        expect(screen.queryByRole('checkbox', { name: 'Active' })).not.toBeInTheDocument();
 
-        await user.click(chip);
-        expect(chip).toHaveAttribute('aria-expanded', 'true');
-        expect(screen.getByRole('menuitemcheckbox', { name: 'Active' })).toBeChecked();
+        await user.click(filterButton);
+        expect(filterButton).toHaveAttribute('aria-expanded', 'true');
+        expect(screen.getByRole('checkbox', { name: 'Active' })).toBeChecked();
 
-        await user.click(chip);
-        expect(chip).toHaveAttribute('aria-expanded', 'false');
-        expect(screen.queryByRole('menuitemcheckbox', { name: 'Active' })).not.toBeInTheDocument();
+        await user.click(filterButton);
+        expect(filterButton).toHaveAttribute('aria-expanded', 'false');
+        expect(screen.queryByRole('checkbox', { name: 'Active' })).not.toBeInTheDocument();
     });
 
     it('renders 0 to 0 of 0 results when total is 0', () => {
@@ -670,9 +744,8 @@ describe('DataTable customization', () => {
         expect(screen.getByText('No results found')).toBeInTheDocument();
 
         // open the column visibility menu and hide the "Status" column
-        fireEvent.click(screen.getByRole('button', { name: /Columns/ }));
-        const checkboxes = screen.getAllByRole('menuitemcheckbox');
-        fireEvent.click(checkboxes[2]); // Status column
+        fireEvent.click(screen.getByRole('button', { name: 'View columns' }));
+        fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Status' }));
 
         const emptyRow = screen.getByText('No results found').closest('tr')!;
         const cell = emptyRow.querySelector('td')!;
@@ -908,7 +981,7 @@ describe('DataTable column alignment', () => {
             fireEvent.click(button);
         });
 
-        expect(button).toHaveTextContent('↑');
+        expect(button.querySelector('[data-sort-state="asc"]')).not.toBeNull();
         expect(router.visit).toHaveBeenCalledWith('/?sort=name', expect.objectContaining({ replace: true }));
     });
 

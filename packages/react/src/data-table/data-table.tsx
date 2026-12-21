@@ -1,28 +1,32 @@
 'use client';
 
-import { type ReactNode, forwardRef, type ReactElement, type Ref, useMemo } from 'react';
+import {
+    type ReactNode,
+    forwardRef,
+    type ReactElement,
+    type Ref,
+    useMemo,
+} from 'react';
 import { flexRender, type Row, type RowData, type RowSelectionState } from '@tanstack/react-table';
 import {
+    type DataTableBulkActions,
     type DataTableCellRenderers,
     type DataTableColumnDef,
     type DataTableErrors,
     type DataTableResponse,
     type DataTableRowActions,
+    type DataTableSelectionProp,
     type DataTableVisitOptions,
 } from './types';
 import { type DataTableFeatures } from './table-features';
-import {
-    Table,
-    TableHeader,
-    TableBody,
-    TableRow,
-    TableCell,
-} from '../ui/table';
+import { Table, TableHeader, TableBody, TableRow, TableCell } from '../ui/table';
 import { Skeleton } from '../ui/skeleton';
 import { DataTableToolbar } from './data-table-toolbar';
 import { DataTablePagination } from './data-table-pagination';
 import { DataTableColumnHeader } from './data-table-column-header';
 import { DataTableEmpty } from './data-table-empty';
+import { DataTableActionBar } from './data-table-action-bar';
+import { getDataTableSelectionColumnId } from './data-table-selection';
 import { useDataTable, DATA_TABLE_ACTIONS_COLUMN_ID } from './use-data-table';
 
 export interface DataTableProps<TData extends RowData> {
@@ -47,6 +51,10 @@ export interface DataTableProps<TData extends RowData> {
     onRowClick?: (_row: TData, _index: number) => void;
     /** Whether row selection is enabled, or a predicate receiving the row. */
     enableRowSelection?: boolean | ((row: Row<DataTableFeatures, TData>) => boolean);
+    /** Adds a built-in checkbox selection column and enables row selection. */
+    selection?: DataTableSelectionProp<TData>;
+    /** Renders contextual bulk actions while rows are selected. */
+    bulkActions?: DataTableBulkActions;
     /** Callback fired when row selection changes. */
     onRowSelectionChange?: (_selection: RowSelectionState) => void;
     /** Options forwarded to the Inertia `router.visit` call. */
@@ -82,6 +90,8 @@ const DataTableComponent = forwardRef<HTMLTableElement, DataTableProps<Record<st
             rowKey,
             onRowClick,
             enableRowSelection,
+            selection,
+            bulkActions,
             onRowSelectionChange,
             visitOptions,
             url,
@@ -115,6 +125,9 @@ const DataTableComponent = forwardRef<HTMLTableElement, DataTableProps<Record<st
             state,
             perPageOptions,
             columnSearches,
+            selectedRowIds,
+            selectedRowCount,
+            clearRowSelection,
             isLoading,
         } = useDataTable<Record<string, unknown>>({
             data,
@@ -127,6 +140,7 @@ const DataTableComponent = forwardRef<HTMLTableElement, DataTableProps<Record<st
             url,
             rowKey,
             enableRowSelection,
+            selection,
             onRowSelectionChange,
         });
 
@@ -135,9 +149,20 @@ const DataTableComponent = forwardRef<HTMLTableElement, DataTableProps<Record<st
             1,
             table.getAllLeafColumns().filter((column) => column.getIsVisible()).length
         );
+        const selectionColumnId = getDataTableSelectionColumnId(selection);
+        const bulkActionContent =
+            bulkActions !== undefined && selectedRowCount > 0
+                ? typeof bulkActions === 'function'
+                    ? bulkActions({
+                          selectedIds: selectedRowIds,
+                          selectedCount: selectedRowCount,
+                          clearSelection: clearRowSelection,
+                      })
+                    : bulkActions
+                : null;
 
         return (
-            <div className="space-y-4">
+            <div className="space-y-3">
                 <DataTableToolbar
                     table={table}
                     search={state.search}
@@ -152,11 +177,16 @@ const DataTableComponent = forwardRef<HTMLTableElement, DataTableProps<Record<st
                 >
                     {toolbar}
                 </DataTableToolbar>
-                <div className="relative w-full overflow-x-auto rounded-md border">
-                    <Table ref={ref} className="w-full caption-bottom text-sm" aria-busy={isLoading} {...props}>
+                <div className="relative w-full overflow-x-auto rounded-md border bg-card">
+                    <Table
+                        ref={ref}
+                        className="w-full caption-bottom text-sm"
+                        aria-busy={isLoading}
+                        {...props}
+                    >
                         <TableHeader>
                             {table.getHeaderGroups().map((headerGroup) => (
-                                <TableRow key={headerGroup.id}>
+                                <TableRow key={headerGroup.id} className="hover:bg-transparent">
                                     {headerGroup.headers.map((header) => (
                                         <DataTableColumnHeader
                                             key={header.id}
@@ -171,11 +201,16 @@ const DataTableComponent = forwardRef<HTMLTableElement, DataTableProps<Record<st
                             {isLoading ? (
                                 Array.from({ length: skeletonRows }).map((_, rowIndex) => (
                                     <TableRow key={`skeleton-${rowIndex}`}>
-                                        {Array.from({ length: visibleColumnCount }).map((__, cellIndex) => (
-                                            <TableCell key={cellIndex} className="p-4 align-middle">
-                                                <Skeleton className="h-4 w-full" />
-                                            </TableCell>
-                                        ))}
+                                        {Array.from({ length: visibleColumnCount }).map(
+                                            (__, cellIndex) => (
+                                                <TableCell
+                                                    key={cellIndex}
+                                                    className="px-3 py-2.5 align-middle"
+                                                >
+                                                    <Skeleton className="h-4 w-full" />
+                                                </TableCell>
+                                            )
+                                        )}
                                     </TableRow>
                                 ))
                             ) : rows.length === 0 ? (
@@ -196,7 +231,10 @@ const DataTableComponent = forwardRef<HTMLTableElement, DataTableProps<Record<st
                                                       const interactive = target?.closest(
                                                           'a, button, input, select, textarea, [role="button"], [role="checkbox"], [role="menuitem"]'
                                                       );
-                                                      if (interactive && interactive !== e.currentTarget) {
+                                                      if (
+                                                          interactive &&
+                                                          interactive !== e.currentTarget
+                                                      ) {
                                                           return;
                                                       }
                                                       onRowClick(row.original, row.index);
@@ -206,7 +244,10 @@ const DataTableComponent = forwardRef<HTMLTableElement, DataTableProps<Record<st
                                         onKeyDown={
                                             onRowClick
                                                 ? (e) => {
-                                                      if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+                                                      if (
+                                                          e.target === e.currentTarget &&
+                                                          (e.key === 'Enter' || e.key === ' ')
+                                                      ) {
                                                           e.preventDefault();
                                                           onRowClick(row.original, row.index);
                                                       }
@@ -215,14 +256,13 @@ const DataTableComponent = forwardRef<HTMLTableElement, DataTableProps<Record<st
                                         }
                                         className={
                                             onRowClick
-                                                ? 'cursor-pointer border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted focus-visible:outline-none focus-visible:bg-muted/50'
-                                                : 'border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted'
+                                                ? 'cursor-pointer border-b transition-colors last:border-b-0 hover:bg-muted/50 data-[state=selected]:bg-muted focus-visible:bg-muted/50 focus-visible:outline-none'
+                                                : 'border-b transition-colors last:border-b-0 hover:bg-muted/50 data-[state=selected]:bg-muted'
                                         }
                                     >
                                         {row.getVisibleCells().map((cell) => {
-                                            const align = (
-                                                cell.column.columnDef.meta?.align ?? 'left'
-                                            ) as 'left' | 'center' | 'right';
+                                            const align = (cell.column.columnDef.meta?.align ??
+                                                'left') as 'left' | 'center' | 'right';
 
                                             const textAlign = {
                                                 left: 'text-left',
@@ -233,9 +273,12 @@ const DataTableComponent = forwardRef<HTMLTableElement, DataTableProps<Record<st
                                             return (
                                                 <TableCell
                                                     key={cell.id}
-                                                    className={`p-4 align-middle ${textAlign}`}
+                                                    className={`px-3 py-2.5 align-middle ${textAlign}`}
                                                     onClick={
-                                                        cell.column.id === DATA_TABLE_ACTIONS_COLUMN_ID
+                                                        cell.column.id ===
+                                                            DATA_TABLE_ACTIONS_COLUMN_ID ||
+                                                        (selectionColumnId !== null &&
+                                                            cell.column.id === selectionColumnId)
                                                             ? (e) => e.stopPropagation()
                                                             : undefined
                                                     }
@@ -262,8 +305,16 @@ const DataTableComponent = forwardRef<HTMLTableElement, DataTableProps<Record<st
                     totalPages={data.meta.last_page}
                     totalItems={data.meta.total}
                     resultRange={data.meta}
-                    selectedCount={table.getSelectedRowModel().rows.length}
+                    selectedCount={selectedRowCount}
                 />
+                {bulkActionContent !== null && (
+                    <DataTableActionBar
+                        selectedCount={selectedRowCount}
+                        onClearSelection={clearRowSelection}
+                    >
+                        {bulkActionContent}
+                    </DataTableActionBar>
+                )}
                 {children}
             </div>
         );

@@ -55,6 +55,36 @@
           "target": "@components/data-table/data-table-column-visibility.tsx"
         },
         {
+          "path": "packages/react/src/data-table/data-table-filter-menu.tsx",
+          "type": "registry:component",
+          "target": "@components/data-table/data-table-filter-menu.tsx"
+        },
+        {
+          "path": "packages/react/src/data-table/data-table-filter-utils.ts",
+          "type": "registry:lib",
+          "target": "@components/data-table/data-table-filter-utils.ts"
+        },
+        {
+          "path": "packages/react/src/data-table/data-table-sort-menu.tsx",
+          "type": "registry:component",
+          "target": "@components/data-table/data-table-sort-menu.tsx"
+        },
+        {
+          "path": "packages/react/src/data-table/data-table-view-options.tsx",
+          "type": "registry:component",
+          "target": "@components/data-table/data-table-view-options.tsx"
+        },
+        {
+          "path": "packages/react/src/data-table/data-table-selection.tsx",
+          "type": "registry:component",
+          "target": "@components/data-table/data-table-selection.tsx"
+        },
+        {
+          "path": "packages/react/src/data-table/data-table-action-bar.tsx",
+          "type": "registry:component",
+          "target": "@components/data-table/data-table-action-bar.tsx"
+        },
+        {
           "path": "packages/react/src/data-table/data-table-empty.tsx",
           "type": "registry:component",
           "target": "@components/data-table/data-table-empty.tsx"
@@ -72,7 +102,8 @@
       ],
       "dependencies": [
         "@tanstack/react-table@^9.3.1",
-        "@inertiajs/react"
+        "@inertiajs/react",
+        "lucide-react"
       ],
       "registryDependencies": [
         "button",
@@ -81,7 +112,8 @@
         "select",
         "checkbox",
         "table",
-        "skeleton"
+        "skeleton",
+        "popover"
       ],
       "tailwind": {
         "config": {

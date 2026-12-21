@@ -58,6 +58,12 @@ function sortButton(label: string) {
     return screen.getByRole('button', { name: new RegExp(`Sort by ${label}`) });
 }
 
+function sortIndicator(button: HTMLElement): HTMLElement {
+    const indicator = button.querySelector<HTMLElement>('[data-sort-state]');
+    expect(indicator).not.toBeNull();
+    return indicator!;
+}
+
 describe('DataTableColumnHeader sort indicator with React Compiler', () => {
     beforeEach(() => {
         vi.clearAllMocks();
@@ -65,17 +71,15 @@ describe('DataTableColumnHeader sort indicator with React Compiler', () => {
         global.location.search = '';
     });
 
-    it('renders an unsorted arrow (↕) on a sortable column header', () => {
+    it('renders an unsorted indicator on a sortable column header', () => {
         render(<DataTable data={createData()} />);
 
         const button = sortButton('Name');
         expect(button).toBeInTheDocument();
-        expect(button).toHaveTextContent('↕');
-        expect(button).not.toHaveTextContent('↑');
-        expect(button).not.toHaveTextContent('↓');
+        expect(sortIndicator(button)).toHaveAttribute('data-sort-state', 'unsorted');
     });
 
-    it('updates the sort arrow to ascending (↑) after clicking the header', () => {
+    it('updates the sort indicator to ascending after clicking the header', () => {
         render(<DataTable data={createData()} />);
 
         const button = sortButton('Name');
@@ -84,12 +88,10 @@ describe('DataTableColumnHeader sort indicator with React Compiler', () => {
             fireEvent.click(button);
         });
 
-        expect(button).toHaveTextContent('↑');
-        expect(button).not.toHaveTextContent('↕');
-        expect(button).not.toHaveTextContent('↓');
+        expect(sortIndicator(button)).toHaveAttribute('data-sort-state', 'asc');
     });
 
-    it('updates the sort arrow to descending (↓) after clicking twice', () => {
+    it('updates the sort indicator to descending after clicking twice', () => {
         render(<DataTable data={createData()} />);
 
         const button = sortButton('Name');
@@ -101,9 +103,7 @@ describe('DataTableColumnHeader sort indicator with React Compiler', () => {
             fireEvent.click(button);
         });
 
-        expect(button).toHaveTextContent('↓');
-        expect(button).not.toHaveTextContent('↕');
-        expect(button).not.toHaveTextContent('↑');
+        expect(sortIndicator(button)).toHaveAttribute('data-sort-state', 'desc');
     });
 
     it('cycles through unsorted → ascending → descending → unsorted (tri-state)', () => {
@@ -111,7 +111,7 @@ describe('DataTableColumnHeader sort indicator with React Compiler', () => {
 
         const button = sortButton('Name');
 
-        expect(button).toHaveTextContent('↕');
+        expect(sortIndicator(button)).toHaveAttribute('data-sort-state', 'unsorted');
         expect(button).toHaveAccessibleName(
             'Sort by Name, currently unsorted. Click to sort ascending.'
         );
@@ -119,7 +119,7 @@ describe('DataTableColumnHeader sort indicator with React Compiler', () => {
         act(() => {
             fireEvent.click(button);
         });
-        expect(button).toHaveTextContent('↑');
+        expect(sortIndicator(button)).toHaveAttribute('data-sort-state', 'asc');
         expect(button).toHaveAccessibleName(
             'Sort by Name, currently sorted ascending. Click to sort descending.'
         );
@@ -127,7 +127,7 @@ describe('DataTableColumnHeader sort indicator with React Compiler', () => {
         act(() => {
             fireEvent.click(button);
         });
-        expect(button).toHaveTextContent('↓');
+        expect(sortIndicator(button)).toHaveAttribute('data-sort-state', 'desc');
         expect(button).toHaveAccessibleName(
             'Sort by Name, currently sorted descending. Click to clear sorting.'
         );
@@ -135,7 +135,7 @@ describe('DataTableColumnHeader sort indicator with React Compiler', () => {
         act(() => {
             fireEvent.click(button);
         });
-        expect(button).toHaveTextContent('↕');
+        expect(sortIndicator(button)).toHaveAttribute('data-sort-state', 'unsorted');
         expect(button).toHaveAccessibleName(
             'Sort by Name, currently unsorted. Click to sort ascending.'
         );
@@ -147,17 +147,17 @@ describe('DataTableColumnHeader sort indicator with React Compiler', () => {
         const button = sortButton('Name');
 
         act(() => fireEvent.click(button));
-        expect(button).toHaveTextContent('↑');
+        expect(sortIndicator(button)).toHaveAttribute('data-sort-state', 'asc');
         act(() => fireEvent.click(button));
-        expect(button).toHaveTextContent('↓');
+        expect(sortIndicator(button)).toHaveAttribute('data-sort-state', 'desc');
         act(() => fireEvent.click(button));
-        expect(button).toHaveTextContent('↕');
+        expect(sortIndicator(button)).toHaveAttribute('data-sort-state', 'unsorted');
         act(() => fireEvent.click(button));
-        expect(button).toHaveTextContent('↑');
+        expect(sortIndicator(button)).toHaveAttribute('data-sort-state', 'asc');
         act(() => fireEvent.click(button));
-        expect(button).toHaveTextContent('↓');
+        expect(sortIndicator(button)).toHaveAttribute('data-sort-state', 'desc');
         act(() => fireEvent.click(button));
-        expect(button).toHaveTextContent('↕');
+        expect(sortIndicator(button)).toHaveAttribute('data-sort-state', 'unsorted');
     });
 
     it('removes the sort parameter from the Inertia visit when sorting is cleared', () => {
@@ -202,7 +202,7 @@ describe('DataTableColumnHeader sort indicator with React Compiler', () => {
         act(() => {
             fireEvent.click(button);
         });
-        expect(button).toHaveTextContent('↓');
+        expect(sortIndicator(button)).toHaveAttribute('data-sort-state', 'desc');
         expect(button).toHaveAccessibleName(
             'Sort by Name, currently sorted descending. Click to sort ascending.'
         );
@@ -210,7 +210,7 @@ describe('DataTableColumnHeader sort indicator with React Compiler', () => {
         act(() => {
             fireEvent.click(button);
         });
-        expect(button).toHaveTextContent('↑');
+        expect(sortIndicator(button)).toHaveAttribute('data-sort-state', 'asc');
         expect(button).toHaveAccessibleName(
             'Sort by Name, currently sorted ascending. Click to clear sorting.'
         );
@@ -218,7 +218,7 @@ describe('DataTableColumnHeader sort indicator with React Compiler', () => {
         act(() => {
             fireEvent.click(button);
         });
-        expect(button).toHaveTextContent('↕');
+        expect(sortIndicator(button)).toHaveAttribute('data-sort-state', 'unsorted');
         expect(button).toHaveAccessibleName(
             'Sort by Name, currently unsorted. Click to sort descending.'
         );

@@ -60,6 +60,43 @@ export type DataTableRowActions<TData extends RowData = Record<string, unknown>>
     context: DataTableRowActionsContext<TData>
 ) => ReactNode;
 
+/** Options for the built-in selection column. */
+export interface DataTableSelectionOptions<TData extends RowData = Record<string, unknown>> {
+    /** Set to `false` to disable the built-in selection column. Defaults to `true`. */
+    enabled?: boolean;
+    /** Column id used for the selection column. Defaults to `select`. */
+    columnId?: string;
+    /** Accessible name for the select all checkbox. */
+    selectAllLabel?: string;
+    /** Accessible name for row checkboxes, optionally derived from the row. */
+    selectRowLabel?: string | ((_row: TData, _index: number) => string);
+    /** Whether the selection column can be hidden from view options. */
+    enableHiding?: boolean;
+}
+
+/**
+ * Enables the built-in selection column with `true` or an options object.
+ * Existing `enableRowSelection` and custom selection columns keep working.
+ */
+export type DataTableSelectionProp<TData extends RowData = Record<string, unknown>> =
+    | boolean
+    | DataTableSelectionOptions<TData>;
+
+/** Context passed to a `DataTable` `bulkActions` renderer. */
+export interface DataTableBulkActionsContext {
+    /** Stable row ids currently selected across pages. */
+    selectedIds: string[];
+    /** Number of rows currently selected across pages. */
+    selectedCount: number;
+    /** Clears the current row selection. */
+    clearSelection: () => void;
+}
+
+/** Bulk actions rendered in the contextual action bar while rows are selected. */
+export type DataTableBulkActions =
+    | ReactNode
+    | ((_context: DataTableBulkActionsContext) => ReactNode);
+
 /** Validation errors reported by the Inertia response. */
 export type DataTableErrors = Record<string, string>;
 
@@ -171,6 +208,8 @@ export interface DataTableOptions<TData extends RowData = Record<string, unknown
     rowKey?: (_row: TData, _index: number) => string;
     /** Whether row selection is enabled, or a predicate receiving the row. */
     enableRowSelection?: boolean | ((row: Row<DataTableFeatures, TData>) => boolean);
+    /** Adds a built-in checkbox selection column and enables row selection. */
+    selection?: DataTableSelectionProp<TData>;
     /** Callback fired when row selection changes. */
     onRowSelectionChange?: (_selection: RowSelectionState) => void;
 }
