@@ -200,6 +200,36 @@ $posts = DataTable::query(Post::query())
 - Relationship columns require an Eloquent query, they are not available for the
   query builder
 
+#### Performance considerations
+
+Relation searching and sorting run one correlated subquery per parent row:
+
+- Searching uses Eloquent's `whereHas()` (a correlated `EXISTS` subquery) against
+  the related table, matched on the searched column.
+- Sorting uses a correlated subquery that selects the related column for each
+  parent row.
+
+These queries are valid and convenient, but their execution cost depends on the
+database, relationship direction, table cardinality, available indexes and query
+plan. Correlated subqueries are not inherently slow, and they do not always need
+replacing; review the generated SQL and query plan before changing anything.
+
+##### Database indexing
+
+Review indexes on the relationship's foreign key / join columns, on the related
+column used for searching, and on the related column used for sorting. Appropriate
+indexes depend on the relationship direction, the generated SQL, the database
+engine and the query plan. There is no universal composite index to add, and an
+index does not guarantee better performance.
+
+##### Custom query alternative
+
+When profiling shows the default relation queries are a bottleneck,
+`searchUsing()` and `sortUsing()` provide an escape hatch for custom join-based
+search and sorting using your existing query builder (see
+"Custom search, sort and filter callbacks" above). Custom joins must preserve the
+intended parent-row cardinality and pagination behavior.
+
 ### `->value()` — a computed value
 
 `->value()` computes the value of a column from the row:
