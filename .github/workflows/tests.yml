@@ -27,7 +27,7 @@ jobs:
         uses: ./.github/actions/setup-node
 
       - name: Run frontend lint
-        run: npm ci && npm run lint
+        run: npm ci --legacy-peer-deps && npm run lint
 
       - name: Build frontend workspaces
         run: npm run build
@@ -61,7 +61,7 @@ jobs:
         uses: ./.github/actions/setup-node
 
       - name: Verify npm package with clean consumer
-        run: npm ci && npm run test:npm-package
+        run: npm ci --legacy-peer-deps && npm run test:npm-package
 
   registry-consumer:
     name: shadcn Registry Consumer
@@ -75,7 +75,7 @@ jobs:
         uses: ./.github/actions/setup-node
 
       - name: Install registry build dependencies
-        run: npm ci
+        run: npm ci --legacy-peer-deps
 
       - name: Build registry artifacts
         run: npm run registry:build
