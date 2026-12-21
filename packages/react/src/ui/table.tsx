@@ -9,11 +9,7 @@ import type {
 export type TableProps = React.ComponentPropsWithRef<'table'> & TableHTMLAttributes<HTMLTableElement>;
 
 const Table = React.forwardRef<HTMLTableElement, TableProps>(({ className, ...props }, ref) => (
-    <table
-        ref={ref}
-        className={className ? `w-full caption-bottom text-sm ${className}` : 'w-full caption-bottom text-sm'}
-        {...props}
-    />
+    <table ref={ref} className={className ?? ''} {...props} />
 ));
 Table.displayName = 'Table';
 
@@ -21,11 +17,7 @@ export type TableCaptionProps = HTMLAttributes<HTMLTableCaptionElement>;
 
 const TableCaption = React.forwardRef<HTMLTableCaptionElement, TableCaptionProps>(
     ({ className, ...props }, ref) => (
-        <caption
-            ref={ref}
-            className={className ? `mt-4 text-sm text-muted-foreground ${className}` : 'mt-4 text-sm text-muted-foreground'}
-            {...props}
-        />
+        <caption ref={ref} className={className ?? ''} {...props} />
     ),
 );
 TableCaption.displayName = 'TableCaption';
@@ -54,13 +46,7 @@ TableFooter.displayName = 'TableFooter';
 export type TableHeadProps = React.ComponentPropsWithRef<'th'> & ThHTMLAttributes<HTMLTableCellElement>;
 
 const TableHead = React.forwardRef<HTMLTableCellElement, TableHeadProps>(
-    ({ className, ...props }, ref) => (
-        <th
-            ref={ref}
-            className={className ? `align-middle ${className}` : 'align-middle'}
-            {...props}
-        />
-    ),
+    ({ className, ...props }, ref) => <th ref={ref} className={className ?? ''} {...props} />,
 );
 TableHead.displayName = 'TableHead';
 
@@ -74,13 +60,7 @@ TableRow.displayName = 'TableRow';
 export type TableCellProps = React.ComponentPropsWithRef<'td'> & TdHTMLAttributes<HTMLTableCellElement>;
 
 const TableCell = React.forwardRef<HTMLTableCellElement, TableCellProps>(
-    ({ className, ...props }, ref) => (
-        <td
-            ref={ref}
-            className={className ? `align-middle ${className}` : 'align-middle'}
-            {...props}
-        />
-    ),
+    ({ className, ...props }, ref) => <td ref={ref} className={className ?? ''} {...props} />,
 );
 TableCell.displayName = 'TableCell';
 
