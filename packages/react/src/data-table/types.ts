@@ -121,6 +121,22 @@ export interface DataTableState {
     filters: Record<string, unknown>;
 }
 
+/** A bulk action offered for selected rows in the bulk action bar. */
+export interface DataTableBulkAction<TData extends RowData = Record<string, unknown>> {
+    /** Action label shown in the bulk action bar or menu. */
+    label: string;
+    /** Callback fired with the currently selected rows. */
+    onAction: (selectedRows: TData[]) => void;
+    /** Button variant. Defaults to `default`. */
+    variant?: 'default' | 'destructive' | 'outline' | 'secondary' | 'ghost' | 'link';
+    /** Button size. Defaults to `sm`. */
+    size?: 'default' | 'sm' | 'lg' | 'icon';
+    /** Whether the action is disabled. */
+    disabled?: boolean;
+    /** Optional icon element rendered beside the label. */
+    icon?: React.ReactNode;
+}
+
 export interface DataTableOptions<TData extends RowData = Record<string, unknown>> {
     data: DataTableResponse<TData>;
     /**

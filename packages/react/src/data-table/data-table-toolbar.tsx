@@ -1,11 +1,13 @@
 'use client';
 
 import React, { type ReactNode, useState, useMemo } from 'react';
-import { type ReactTable, type RowData } from '@tanstack/react-table';
+import { type RowData, type ReactTable, type SortingState } from '@tanstack/react-table';
 import type { DataTableColumnMeta, DataTableFeatures } from './table-features';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { DataTableColumnVisibility } from './data-table-column-visibility';
+import { DataTableSortMenu } from './data-table-sort-menu';
+import { DataTableFilterMenu } from './data-table-filter-menu';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
     DropdownMenu,
@@ -39,6 +41,10 @@ export interface DataTableToolbarProps<TData extends RowData = Record<string, un
     onColumnSearchChange?: (_column: string, _value: string) => void;
     /** Fired when a per-column filter or search is cleared. */
     onClearFilter?: (_column: string, _clearSearch: boolean) => void;
+    /** Active multi-column sorting rules. */
+    sort?: Array<{ column: string; direction: 'asc' | 'desc' }>;
+    /** Fired when sorting rules change from the sort menu. */
+    onSortChange?: (_sorting: SortingState) => void;
 }
 
 interface ColumnFilterInfo {
@@ -362,6 +368,8 @@ export function DataTableToolbar<TData extends RowData = Record<string, unknown>
     onFilterChange = () => {},
     onColumnSearchChange = () => {},
     onClearFilter = () => {},
+    sort = [],
+    onSortChange = () => {},
 }: DataTableToolbarProps<TData>) {
     // Column metadata (label, filter type, options) derived from the table so
     // each filter chip can render the matching dropdown controls.
@@ -446,6 +454,15 @@ export function DataTableToolbar<TData extends RowData = Record<string, unknown>
             </div>
             <div className="flex items-center gap-2">
                 {table && <DataTableColumnVisibility table={table} />}
+                {table && <DataTableSortMenu table={table} sort={sort} onSortChange={onSortChange} />}
+                {table && (
+                    <DataTableFilterMenu
+                        table={table}
+                        filters={filters}
+                        onFilterChange={onFilterChange}
+                        onClearFilter={onClearFilter}
+                    />
+                )}
                 {!table && perPage !== undefined && onPerPageChange && perPageOptions && perPageOptions.length > 0 && (
                     <div className="flex items-center gap-2">
                         <label htmlFor="per-page" className="text-sm text-muted-foreground whitespace-nowrap">

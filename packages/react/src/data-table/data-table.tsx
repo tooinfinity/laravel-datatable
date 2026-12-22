@@ -1,7 +1,7 @@
 'use client';
 
 import { type ReactNode, forwardRef, type ReactElement, type Ref, useMemo } from 'react';
-import { flexRender, type Row, type RowData, type RowSelectionState } from '@tanstack/react-table';
+import { type Row, type RowData, type RowSelectionState, flexRender } from '@tanstack/react-table';
 import {
     type DataTableCellRenderers,
     type DataTableColumnDef,
@@ -9,6 +9,7 @@ import {
     type DataTableResponse,
     type DataTableRowActions,
     type DataTableVisitOptions,
+    type DataTableBulkAction,
 } from './types';
 import { type DataTableFeatures } from './table-features';
 import {
@@ -17,12 +18,15 @@ import {
     TableBody,
     TableRow,
     TableCell,
+    TableHead,
 } from '@/components/ui/table';
-import { Skeleton } from '@/components/ui/skeleton';
 import { DataTableToolbar } from './data-table-toolbar';
 import { DataTablePagination } from './data-table-pagination';
 import { DataTableColumnHeader } from './data-table-column-header';
 import { DataTableEmpty } from './data-table-empty';
+import { DataTableLoading } from './data-table-loading';
+import { DataTableError } from './data-table-error';
+import { DataTableActionBar } from './data-table-action-bar';
 import { useDataTable, DATA_TABLE_ACTIONS_COLUMN_ID } from './use-data-table';
 
 export interface DataTableProps<TData extends RowData> {
@@ -65,6 +69,12 @@ export interface DataTableProps<TData extends RowData> {
     onError?: (_errors: DataTableErrors) => void;
     /** Number of skeleton rows rendered while a visit is in flight. */
     skeletonRows?: number;
+    /**
+     * Bulk actions offered in the action bar when rows are selected.
+     * Requires `enableRowSelection`. No backend bulk-operation endpoints are
+     * introduced; actions are handled client side via `onAction`.
+     */
+    bulkActions?: DataTableBulkAction<TData>[];
 }
 
 const DataTableComponent = forwardRef<HTMLTableElement, DataTableProps<Record<string, unknown>>>(
@@ -87,6 +97,7 @@ const DataTableComponent = forwardRef<HTMLTableElement, DataTableProps<Record<st
             url,
             onError,
             skeletonRows = 5,
+            bulkActions,
             ...props
         },
         ref
@@ -111,11 +122,15 @@ const DataTableComponent = forwardRef<HTMLTableElement, DataTableProps<Record<st
             handleFilterChange,
             handleClearColumnFilter,
             handleResetFilters,
+            handleSortChange,
             isFiltered,
             state,
             perPageOptions,
             columnSearches,
             isLoading,
+            rowSelection,
+            setRowSelection,
+            error,
         } = useDataTable<Record<string, unknown>>({
             data,
             dataPropName,
@@ -136,6 +151,85 @@ const DataTableComponent = forwardRef<HTMLTableElement, DataTableProps<Record<st
             table.getAllLeafColumns().filter((column) => column.getIsVisible()).length
         );
 
+        const hasSelection = rowSelection && Object.keys(rowSelection).length > 0;
+        const selectedRows = hasSelection
+            ? rows.filter((row) => row.getIsSelected()).map((row) => row.original as Record<string, unknown>)
+            : [];
+
+        const renderTableBody = () => {
+            if (isLoading) {
+                return <DataTableLoading columns={visibleColumnCount} rows={skeletonRows} />;
+            }
+
+            if (rows.length === 0) {
+                return <DataTableEmpty columns={visibleColumnCount}>{empty}</DataTableEmpty>;
+            }
+
+            return rows.map((row) => (
+                <TableRow
+                    key={row.id}
+                    data-state={row.getIsSelected() ? 'selected' : undefined}
+                    role={onRowClick ? 'button' : undefined}
+                    tabIndex={onRowClick ? 0 : undefined}
+                    onClick={
+                        onRowClick
+                            ? (e) => {
+                                  const target = e.target as HTMLElement | null;
+                                  const interactive = target?.closest(
+                                      'a, button, input, select, textarea, [role="button"], [role="checkbox"], [role="menuitem"]'
+                                  );
+                                  if (interactive && interactive !== e.currentTarget) {
+                                      return;
+                                  }
+                                  onRowClick(row.original, row.index);
+                              }
+                            : undefined
+                    }
+                    onKeyDown={
+                        onRowClick
+                            ? (e) => {
+                                  if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+                                      e.preventDefault();
+                                      onRowClick(row.original, row.index);
+                                  }
+                              }
+                            : undefined
+                    }
+                    className={
+                        onRowClick
+                            ? 'cursor-pointer border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted focus-visible:outline-none focus-visible:bg-muted/50'
+                            : 'border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted'
+                    }
+                >
+                    {row.getVisibleCells().map((cell) => {
+                        const align = (
+                            cell.column.columnDef.meta?.align ?? 'left'
+                        ) as 'left' | 'center' | 'right';
+
+                        const textAlign = {
+                            left: 'text-left',
+                            center: 'text-center',
+                            right: 'text-right',
+                        }[align];
+
+                        return (
+                            <TableCell
+                                key={cell.id}
+                                className={`p-4 align-middle ${textAlign}`}
+                                onClick={
+                                    cell.column.id === DATA_TABLE_ACTIONS_COLUMN_ID
+                                        ? (e) => e.stopPropagation()
+                                        : undefined
+                                }
+                            >
+                                {flexRender(cell.column.columnDef.cell!, cell.getContext())}
+                            </TableCell>
+                        );
+                    })}
+                </TableRow>
+            ));
+        };
+
         return (
             <div className="space-y-4">
                 <DataTableToolbar
@@ -149,110 +243,52 @@ const DataTableComponent = forwardRef<HTMLTableElement, DataTableProps<Record<st
                     onFilterChange={handleFilterChange}
                     onColumnSearchChange={handleColumnSearchChange}
                     onClearFilter={handleClearColumnFilter}
+                    sort={state.sort}
+                    onSortChange={handleSortChange}
                 >
                     {toolbar}
                 </DataTableToolbar>
-                <div className="relative w-full overflow-x-auto rounded-md border">
-                    <Table ref={ref} className="w-full caption-bottom text-sm" aria-busy={isLoading} {...props}>
-                        <TableHeader>
-                            {table.getHeaderGroups().map((headerGroup) => (
-                                <TableRow key={headerGroup.id}>
-                                    {headerGroup.headers.map((header) => (
-                                        <DataTableColumnHeader
-                                            key={header.id}
-                                            header={header}
-                                            column={header.column}
-                                        />
-                                    ))}
-                                </TableRow>
-                            ))}
-                        </TableHeader>
-                        <TableBody>
-                            {isLoading ? (
-                                Array.from({ length: skeletonRows }).map((_, rowIndex) => (
-                                    <TableRow key={`skeleton-${rowIndex}`}>
-                                        {Array.from({ length: visibleColumnCount }).map((__, cellIndex) => (
-                                            <TableCell key={cellIndex} className="p-4 align-middle">
-                                                <Skeleton className="h-4 w-full" />
-                                            </TableCell>
+
+                {error ? (
+                    <div className="w-full">
+                        <table>
+                            <tbody>
+                                <DataTableError columns={visibleColumnCount} error={error} />
+                            </tbody>
+                        </table>
+                    </div>
+                ) : (
+                    <div className="relative w-full overflow-x-auto rounded-md border">
+                        <Table ref={ref} className="w-full caption-bottom text-sm" aria-busy={isLoading} {...props}>
+                            <TableHeader>
+                                {table.getHeaderGroups().map((headerGroup) => (
+                                    <TableRow key={headerGroup.id}>
+                                        {headerGroup.headers.map((header) => (
+                                            <DataTableColumnHeader
+                                                key={header.id}
+                                                header={header}
+                                                column={header.column}
+                                            />
                                         ))}
+                                        {actions && headerGroup.id === 'header' && (
+                                            <TableHead className="px-4 py-3 text-left align-middle" scope="col" />
+                                        )}
                                     </TableRow>
-                                ))
-                            ) : rows.length === 0 ? (
-                                <DataTableEmpty columns={visibleColumnCount}>
-                                    {empty}
-                                </DataTableEmpty>
-                            ) : (
-                                rows.map((row) => (
-                                    <TableRow
-                                        key={row.id}
-                                        data-state={row.getIsSelected() ? 'selected' : undefined}
-                                        role={onRowClick ? 'button' : undefined}
-                                        tabIndex={onRowClick ? 0 : undefined}
-                                        onClick={
-                                            onRowClick
-                                                ? (e) => {
-                                                      const target = e.target as HTMLElement | null;
-                                                      const interactive = target?.closest(
-                                                          'a, button, input, select, textarea, [role="button"], [role="checkbox"], [role="menuitem"]'
-                                                      );
-                                                      if (interactive && interactive !== e.currentTarget) {
-                                                          return;
-                                                      }
-                                                      onRowClick(row.original, row.index);
-                                                  }
-                                                : undefined
-                                        }
-                                        onKeyDown={
-                                            onRowClick
-                                                ? (e) => {
-                                                      if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
-                                                          e.preventDefault();
-                                                          onRowClick(row.original, row.index);
-                                                      }
-                                                  }
-                                                : undefined
-                                        }
-                                        className={
-                                            onRowClick
-                                                ? 'cursor-pointer border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted focus-visible:outline-none focus-visible:bg-muted/50'
-                                                : 'border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted'
-                                        }
-                                    >
-                                        {row.getVisibleCells().map((cell) => {
-                                            const align = (
-                                                cell.column.columnDef.meta?.align ?? 'left'
-                                            ) as 'left' | 'center' | 'right';
+                                ))}
+                            </TableHeader>
+                            <TableBody>{renderTableBody()}</TableBody>
+                        </Table>
+                    </div>
+                )}
 
-                                            const textAlign = {
-                                                left: 'text-left',
-                                                center: 'text-center',
-                                                right: 'text-right',
-                                            }[align];
+                {hasSelection && bulkActions && bulkActions.length > 0 && (
+                    <DataTableActionBar
+                        selectedRows={selectedRows}
+                        onClearSelection={() => setRowSelection({})}
+                        bulkActions={bulkActions as DataTableBulkAction<Record<string, unknown>>[]}
+                    />
+                )}
 
-                                            return (
-                                                <TableCell
-                                                    key={cell.id}
-                                                    className={`p-4 align-middle ${textAlign}`}
-                                                    onClick={
-                                                        cell.column.id === DATA_TABLE_ACTIONS_COLUMN_ID
-                                                            ? (e) => e.stopPropagation()
-                                                            : undefined
-                                                    }
-                                                >
-                                                    {flexRender(
-                                                        cell.column.columnDef.cell!,
-                                                        cell.getContext()
-                                                    )}
-                                                </TableCell>
-                                            );
-                                        })}
-                                    </TableRow>
-                                ))
-                            )}
-                        </TableBody>
-                    </Table>
-                </div>
                 <DataTablePagination
                     currentPage={state.page}
                     perPage={state.perPage}
@@ -264,6 +300,7 @@ const DataTableComponent = forwardRef<HTMLTableElement, DataTableProps<Record<st
                     resultRange={data.meta}
                     selectedCount={table.getSelectedRowModel().rows.length}
                 />
+
                 {children}
             </div>
         );
