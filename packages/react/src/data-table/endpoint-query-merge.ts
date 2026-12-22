@@ -214,7 +214,7 @@ export function seedEndpointQuery(
             // Preserve an existing endpoint filter entirely; otherwise append
             // every selected value so an initial/recovery visit does not
             // silently drop array members already present on the URL.
-            if (!params.has(key) && !params.has(`${key}[]`)) {
+            if (!params.has(`${key}[]`)) {
                 f.value.forEach((v) => params.append(`${key}[]`, String(v)));
             }
         } else if (f.value !== '' && f.value !== null && f.value !== undefined) {
