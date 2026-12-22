@@ -249,6 +249,23 @@ describe('seedEndpointQuery', () => {
 
         expect(seeded.getAll('filters[tags][]')).toEqual(['existing']);
     });
+
+    it('preserves an existing scalar filter instead of appending the array', () => {
+        const params = new URLSearchParams('filters[status]=existing');
+        const query = {
+            page: 1,
+            per_page: 25,
+            search: '',
+            sort: [],
+            searches: [],
+            filters: [{ column: 'status', value: ['a', 'b'] }],
+        };
+
+        const seeded = seedEndpointQuery(params, query, DEFAULT_QUERY_KEYS);
+
+        expect(seeded.get('filters[status]')).toBe('existing');
+        expect(seeded.has('filters[status][]')).toBe(false);
+    });
 });
 
 describe('getPendingEndpointDataProps', () => {
