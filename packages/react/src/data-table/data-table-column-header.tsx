@@ -4,6 +4,7 @@ import { type Column, type Header, type RowData, flexRender } from '@tanstack/re
 import type { DataTableFeatures } from './table-features';
 import { Button } from '@/components/ui/button';
 import { TableHead } from '@/components/ui/table';
+import { DataTableColumnMenu } from './data-table-column-menu';
 
 interface DataTableColumnHeaderProps<TData extends RowData> {
     header: Header<DataTableFeatures, TData, unknown>;
@@ -62,11 +63,6 @@ export function DataTableColumnHeader<TData extends RowData>({
         center: 'text-center',
         right: 'text-right',
     }[align];
-    const justify = {
-        left: 'justify-start',
-        center: 'justify-center',
-        right: 'justify-end',
-    }[align];
 
     return (
         <TableHead
@@ -85,31 +81,34 @@ export function DataTableColumnHeader<TData extends RowData>({
                     : undefined
             }
         >
-            <div className={`flex items-center gap-1 min-w-0 ${justify}`}>
-                {canSort ? (
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={(event) => toggleSorting?.(event)}
-                        className={
-                            align === 'left'
-                                ? '-ml-3 h-8 text-xs font-medium hover:bg-accent data-[state=open]:bg-accent'
-                                : 'h-8 text-xs font-medium hover:bg-accent data-[state=open]:bg-accent'
-                        }
-                        aria-label={ariaLabel}
-                    >
-                        <span className="truncate">{flexRender(column.columnDef.header!, header.getContext())}</span>
-                        {isSorted === 'asc' ? (
-                            <span className="ml-1 text-xs" aria-hidden="true">↑</span>
-                        ) : isSorted === 'desc' ? (
-                            <span className="ml-1 text-xs" aria-hidden="true">↓</span>
-                        ) : (
-                            <span className="ml-1 text-xs text-muted-foreground/60" aria-hidden="true">↕</span>
-                        )}
-                    </Button>
-                ) : (
-                    <span className="truncate text-xs font-medium">{flexRender(column.columnDef.header!, header.getContext())}</span>
-                )}
+            <div className="flex items-center justify-between min-w-0">
+                <div className="flex items-center gap-1 min-w-0">
+                    {canSort ? (
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={(event) => toggleSorting?.(event)}
+                            className={
+                                align === 'left'
+                                    ? '-ml-3 h-8 text-xs font-medium hover:bg-accent data-[state=open]:bg-accent'
+                                    : 'h-8 text-xs font-medium hover:bg-accent data-[state=open]:bg-accent'
+                            }
+                            aria-label={ariaLabel}
+                        >
+                            <span className="truncate">{flexRender(column.columnDef.header!, header.getContext())}</span>
+                            {isSorted === 'asc' ? (
+                                <span className="ml-1 text-xs" aria-hidden="true">↑</span>
+                            ) : isSorted === 'desc' ? (
+                                <span className="ml-1 text-xs" aria-hidden="true">↓</span>
+                            ) : (
+                                <span className="ml-1 text-xs text-muted-foreground/60" aria-hidden="true">↕</span>
+                            )}
+                        </Button>
+                    ) : (
+                        <span className="truncate text-xs font-medium">{flexRender(column.columnDef.header!, header.getContext())}</span>
+                    )}
+                </div>
+                {canSort && <DataTableColumnMenu column={column} />}
             </div>
         </TableHead>
     );

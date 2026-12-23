@@ -19,6 +19,7 @@ import {
 interface FilterableColumn {
     id: string;
     label: string;
+    filterable: boolean;
     filterType: DataTableColumnMeta['filter_type'];
     filterOptions: Array<{ value: string | number; label: string }>;
 }
@@ -52,11 +53,12 @@ function filterableColumns(table: DataTableFilterMenuProps['table']): Filterable
             return {
                 id: column.id,
                 label,
-                filterType: meta?.filter_type ?? 'text',
+                filterable: meta?.filterable === true,
+                filterType: meta?.filter_type,
                 filterOptions: meta?.filter_options ?? [],
             };
         })
-        .filter((column) => column.filterType !== null);
+        .filter((column) => column.filterable && column.filterType != null);
 }
 
 export function DataTableFilterMenu({

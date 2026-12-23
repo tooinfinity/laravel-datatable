@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import type { Column, RowData } from '@tanstack/react-table';
 import type { DataTableFeatures } from './table-features';
 import { Button } from '@/components/ui/button';
@@ -26,16 +27,32 @@ function columnLabel(column: { id: string; columnDef: { header?: unknown } }): s
 }
 
 export function DataTableColumnMenu<TData extends RowData>({ column }: DataTableColumnMenuProps<TData>) {
+    const [menuOpen, setMenuOpen] = useState(false);
     const canSort = column.getCanSort();
     const isSorted = column.getIsSorted();
     const isVisible = column.getIsVisible();
     const toggleVisibility = (checked: boolean) => column.toggleVisibility(checked);
     const label = columnLabel(column);
 
+    const handleSort = (direction: 'asc' | 'desc' | false) => {
+        if (direction === false) {
+            column.clearSorting();
+        } else {
+            column.toggleSorting(direction === 'desc', true);
+        }
+        setMenuOpen(false);
+    };
+
     return (
-        <DropdownMenu>
+        <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
             <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-xs text-muted-foreground hover:bg-accent" aria-label={`Column menu for ${label}`}>
+                <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 w-7 p-0 text-xs text-muted-foreground hover:bg-accent"
+                    aria-label={`Column menu for ${label}`}
+                    onPointerDown={() => setMenuOpen((prev) => !prev)}
+                >
                     <svg
                         className="h-3.5 w-3.5"
                         fill="none"
@@ -52,46 +69,48 @@ export function DataTableColumnMenu<TData extends RowData>({ column }: DataTable
                     </svg>
                 </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent className="w-48 p-1.5" sideOffset={6} align="end">
-                {canSort ? (
-                    <>
-                        <DropdownMenuLabel className="px-2 py-1 text-xs font-medium text-muted-foreground">
-                            Sort {label}
-                        </DropdownMenuLabel>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                            onClick={() => column.getToggleSortingHandler?.()}
-                            className={`text-xs ${isSorted === false ? 'text-muted-foreground' : ''}`}
-                        >
-                            Clear sorting
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                            onClick={() => column.getToggleSortingHandler?.()}
-                            className={`text-xs ${isSorted === 'asc' ? 'text-muted-foreground' : ''}`}
-                        >
-                            Sort ascending
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                            onClick={() => column.getToggleSortingHandler?.()}
-                            className={`text-xs ${isSorted === 'desc' ? 'text-muted-foreground' : ''}`}
-                        >
-                            Sort descending
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                    </>
-                ) : undefined}
-                <DropdownMenuLabel className="px-2 py-1 text-xs font-medium text-muted-foreground">
-                    Visibility
-                </DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuCheckboxItem
-                    checked={isVisible}
-                    onCheckedChange={toggleVisibility}
-                    className="text-xs"
-                >
-                    Show column
-                </DropdownMenuCheckboxItem>
-            </DropdownMenuContent>
+            {menuOpen && (
+                <DropdownMenuContent className="w-48 p-1.5" sideOffset={6} align="end">
+                    {canSort ? (
+                        <>
+                            <DropdownMenuLabel className="px-2 py-1 text-xs font-medium text-muted-foreground">
+                                Sort {label}
+                            </DropdownMenuLabel>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                                onClick={() => handleSort(false)}
+                                className={`text-xs ${isSorted === false ? 'text-muted-foreground' : ''}`}
+                            >
+                                Clear sorting
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                                onClick={() => handleSort('asc')}
+                                className={`text-xs ${isSorted === 'asc' ? 'text-muted-foreground' : ''}`}
+                            >
+                                Sort ascending
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                                onClick={() => handleSort('desc')}
+                                className={`text-xs ${isSorted === 'desc' ? 'text-muted-foreground' : ''}`}
+                            >
+                                Sort descending
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                        </>
+                    ) : undefined}
+                    <DropdownMenuLabel className="px-2 py-1 text-xs font-medium text-muted-foreground">
+                        Visibility
+                    </DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuCheckboxItem
+                        checked={isVisible}
+                        onCheckedChange={toggleVisibility}
+                        className="text-xs"
+                    >
+                        Show column
+                    </DropdownMenuCheckboxItem>
+                </DropdownMenuContent>
+            )}
         </DropdownMenu>
     );
 }

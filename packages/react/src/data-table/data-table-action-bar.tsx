@@ -98,7 +98,12 @@ export function DataTableActionBar<TData extends RowData>({
                             {more.map((action, index) => (
                                 <DropdownMenuItem
                                     key={index}
-                                    onClick={() => action.onAction(selectedRows)}
+                                    onClick={() => {
+                                        if (action.disabled) {
+                                            return;
+                                        }
+                                        action.onAction(selectedRows);
+                                    }}
                                     className={`text-xs ${
                                         action.disabled ? 'text-muted-foreground' : ''
                                     }`}

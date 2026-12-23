@@ -57,7 +57,7 @@ export function DataTableSelectionCell<TData extends RowData>({ row }: DataTable
     return (
         <Checkbox
             checked={row.getIsSelected()}
-            onCheckedChange={() => row.getToggleSelectedHandler()}
+            onCheckedChange={(checked) => row.toggleSelected(checked)}
             aria-label={`Select ${label}`}
         />
     );

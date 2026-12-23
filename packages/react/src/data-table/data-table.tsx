@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode, forwardRef, type ReactElement, type Ref, useMemo } from 'react';
+import { type ReactNode, forwardRef, type ReactElement, type Ref, useMemo, useEffect, useRef } from 'react';
 import { type Row, type RowData, type RowSelectionState, flexRender } from '@tanstack/react-table';
 import {
     type DataTableCellRenderers,
@@ -151,10 +151,51 @@ const DataTableComponent = forwardRef<HTMLTableElement, DataTableProps<Record<st
             table.getAllLeafColumns().filter((column) => column.getIsVisible()).length
         );
 
+        // Accumulates selected row data across server-side pages so bulk
+        // actions receive every selected row, not only the rows on the
+        // currently loaded page. Selection is stable via row ids, so rows
+        // paginated away remain selected; their data is remembered here until
+        // they are explicitly deselected.
+        //
+        // `selectedRows` below reads current-page rows directly from the table
+        // (never stale) and combines them with off-page rows accumulated in
+        // this ref across page visits.
+        const selectedRowsDataRef = useRef<Map<string, Record<string, unknown>>>(new Map());
+
+        useEffect(() => {
+            const next = new Map(selectedRowsDataRef.current);
+            for (const row of rows) {
+                if (row.getIsSelected()) {
+                    next.set(row.id, row.original as Record<string, unknown>);
+                }
+            }
+            selectedRowsDataRef.current = next;
+        }, [rows, rowSelection]);
+
+        // When selection is fully cleared, drop the accumulated row data too.
+        useEffect(() => {
+            if (rowSelection && Object.keys(rowSelection).length === 0) {
+                selectedRowsDataRef.current.clear();
+            }
+        }, [rowSelection]);
+
         const hasSelection = rowSelection && Object.keys(rowSelection).length > 0;
-        const selectedRows = hasSelection
-            ? rows.filter((row) => row.getIsSelected()).map((row) => row.original as Record<string, unknown>)
-            : [];
+
+        // Selected rows: current-page selection read directly from the table
+        // (never stale), plus off-page selections accumulated across page
+        // visits. Current-page rows override the accumulated ref so a row just
+        // selected or deselected is reflected immediately.
+        const selectedRows = useMemo(() => {
+            const map = new Map(selectedRowsDataRef.current);
+            for (const row of rows) {
+                if (row.getIsSelected()) {
+                    map.set(row.id, row.original as Record<string, unknown>);
+                } else {
+                    map.delete(row.id);
+                }
+            }
+            return Array.from(map.values());
+        }, [rows]);
 
         const renderTableBody = () => {
             if (isLoading) {
