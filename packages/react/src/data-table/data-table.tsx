@@ -155,14 +155,14 @@ const DataTableComponent = forwardRef<HTMLTableElement, DataTableProps<Record<st
         // actions receive every selected row, not only the rows on the
         // currently loaded page. Selection is stable via row ids, so rows
         // paginated away remain selected; their data is remembered here until
-        // they are explicitly deselected.
-        //
-        // `selectedRows` below reads current-page rows directly from the table
-        // (never stale) and combines them with off-page rows accumulated in
-        // this ref across page visits.
+        // they are explicitly deselected. Only accumulates when row selection
+        // is enabled.
         const selectedRowsDataRef = useRef<Map<string, Record<string, unknown>>>(new Map());
 
         useEffect(() => {
+            if (!enableRowSelection) {
+                return;
+            }
             const next = new Map(selectedRowsDataRef.current);
             for (const row of rows) {
                 if (row.getIsSelected()) {
@@ -170,22 +170,29 @@ const DataTableComponent = forwardRef<HTMLTableElement, DataTableProps<Record<st
                 }
             }
             selectedRowsDataRef.current = next;
-        }, [rows, rowSelection]);
+        }, [rows, rowSelection, enableRowSelection]);
 
         // When selection is fully cleared, drop the accumulated row data too.
         useEffect(() => {
+            if (!enableRowSelection) {
+                return;
+            }
             if (rowSelection && Object.keys(rowSelection).length === 0) {
                 selectedRowsDataRef.current.clear();
             }
-        }, [rowSelection]);
+        }, [rowSelection, enableRowSelection]);
 
         const hasSelection = rowSelection && Object.keys(rowSelection).length > 0;
 
         // Selected rows: current-page selection read directly from the table
         // (never stale), plus off-page selections accumulated across page
         // visits. Current-page rows override the accumulated ref so a row just
-        // selected or deselected is reflected immediately.
+        // selected or deselected is reflected immediately. Empty when row
+        // selection is disabled.
         const selectedRows = useMemo(() => {
+            if (!enableRowSelection) {
+                return [];
+            }
             const map = new Map(selectedRowsDataRef.current);
             for (const row of rows) {
                 if (row.getIsSelected()) {
@@ -195,7 +202,7 @@ const DataTableComponent = forwardRef<HTMLTableElement, DataTableProps<Record<st
                 }
             }
             return Array.from(map.values());
-        }, [rows]);
+        }, [rows, enableRowSelection]);
 
         const renderTableBody = () => {
             if (isLoading) {

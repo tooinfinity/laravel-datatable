@@ -11,7 +11,6 @@ import {
     DropdownMenuItem,
     DropdownMenuLabel,
     DropdownMenuSeparator,
-    DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 
 interface DataTableColumnMenuProps<TData extends RowData> {
@@ -44,73 +43,73 @@ export function DataTableColumnMenu<TData extends RowData>({ column }: DataTable
     };
 
     return (
-        <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
-            <DropdownMenuTrigger asChild>
-                <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-7 w-7 p-0 text-xs text-muted-foreground hover:bg-accent"
-                    aria-label={`Column menu for ${label}`}
-                    onPointerDown={() => setMenuOpen((prev) => !prev)}
+        <>
+            <Button
+                variant="ghost"
+                size="sm"
+                className="h-7 w-7 p-0 text-xs text-muted-foreground hover:bg-accent"
+                aria-label={`Column menu for ${label}`}
+                onPointerDown={() => setMenuOpen((prev) => !prev)}
+            >
+                <svg
+                    className="h-3.5 w-3.5"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
                 >
-                    <svg
-                        className="h-3.5 w-3.5"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                        strokeWidth="1.5"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        aria-hidden="true"
-                    >
-                        <circle cx="12" cy="12" r="1" />
-                        <circle cx="12" cy="5" r="1" />
-                        <circle cx="12" cy="19" r="1" />
-                    </svg>
-                </Button>
-            </DropdownMenuTrigger>
+                    <circle cx="12" cy="12" r="1" />
+                    <circle cx="12" cy="5" r="1" />
+                    <circle cx="12" cy="19" r="1" />
+                </svg>
+            </Button>
             {menuOpen && (
-                <DropdownMenuContent className="w-48 p-1.5" sideOffset={6} align="end">
-                    {canSort ? (
-                        <>
-                            <DropdownMenuLabel className="px-2 py-1 text-xs font-medium text-muted-foreground">
-                                Sort {label}
-                            </DropdownMenuLabel>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem
-                                onClick={() => handleSort(false)}
-                                className={`text-xs ${isSorted === false ? 'text-muted-foreground' : ''}`}
-                            >
-                                Clear sorting
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                                onClick={() => handleSort('asc')}
-                                className={`text-xs ${isSorted === 'asc' ? 'text-muted-foreground' : ''}`}
-                            >
-                                Sort ascending
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                                onClick={() => handleSort('desc')}
-                                className={`text-xs ${isSorted === 'desc' ? 'text-muted-foreground' : ''}`}
-                            >
-                                Sort descending
-                            </DropdownMenuItem>
-                            <DropdownMenuSeparator />
-                        </>
-                    ) : undefined}
-                    <DropdownMenuLabel className="px-2 py-1 text-xs font-medium text-muted-foreground">
-                        Visibility
-                    </DropdownMenuLabel>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuCheckboxItem
-                        checked={isVisible}
-                        onCheckedChange={toggleVisibility}
-                        className="text-xs"
-                    >
-                        Show column
-                    </DropdownMenuCheckboxItem>
-                </DropdownMenuContent>
+                <DropdownMenu open onOpenChange={setMenuOpen}>
+                    <DropdownMenuContent className="w-48 p-1.5" sideOffset={6} align="end">
+                        {canSort ? (
+                            <>
+                                <DropdownMenuLabel className="px-2 py-1 text-xs font-medium text-muted-foreground">
+                                    Sort {label}
+                                </DropdownMenuLabel>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem
+                                    onClick={() => handleSort(false)}
+                                    className={`text-xs ${isSorted === false ? 'text-muted-foreground' : ''}`}
+                                >
+                                    Clear sorting
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
+                                    onClick={() => handleSort('asc')}
+                                    className={`text-xs ${isSorted === 'asc' ? 'text-muted-foreground' : ''}`}
+                                >
+                                    Sort ascending
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
+                                    onClick={() => handleSort('desc')}
+                                    className={`text-xs ${isSorted === 'desc' ? 'text-muted-foreground' : ''}`}
+                                >
+                                    Sort descending
+                                </DropdownMenuItem>
+                                <DropdownMenuSeparator />
+                            </>
+                        ) : undefined}
+                        <DropdownMenuLabel className="px-2 py-1 text-xs font-medium text-muted-foreground">
+                            Visibility
+                        </DropdownMenuLabel>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuCheckboxItem
+                            checked={isVisible}
+                            onCheckedChange={toggleVisibility}
+                            className="text-xs"
+                        >
+                            Show column
+                        </DropdownMenuCheckboxItem>
+                    </DropdownMenuContent>
+                </DropdownMenu>
             )}
-        </DropdownMenu>
+        </>
     );
 }
