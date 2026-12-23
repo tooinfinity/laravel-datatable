@@ -387,8 +387,8 @@ describe('DataTable customization', () => {
         expect(screen.getByText('active')).toBeInTheDocument();
         expect(screen.getByText('inactive')).toBeInTheDocument();
 
-        // Pagination summary renders
-        expect(screen.getByText(/Showing/).textContent).toBe('Showing 1 to 2 of 2 results');
+        // Pagination summary renders the selection count ("0 rows selected." when none)
+        expect(screen.getByText('0 rows selected.')).toBeInTheDocument();
     });
 
     it('wraps the table in a horizontally scrollable region so wide tables do not widen the page', () => {
@@ -432,10 +432,13 @@ describe('DataTable customization', () => {
         expect(onRowClick).toHaveBeenCalledTimes(2);
     });
 
-    it('renders the reset button in toolbar when table has active filters', () => {
+    it('renders per-column add-filter buttons beside the search field for filterable columns', () => {
         render(
             <DataTable
                 data={createData({
+                    columns: [
+                        { name: 'name', label: 'Name', sortable: true, searchable: true, filterable: true, hidden: false, filter_type: 'text' },
+                    ],
                     query: {
                         page: 1,
                         per_page: 25,
@@ -448,10 +451,12 @@ describe('DataTable customization', () => {
             />
         );
 
-        expect(screen.getByRole('button', { name: 'Reset filters' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Add Name filter' })).toBeInTheDocument();
+        // No global reset button in the new toolbar; filters are cleared per-column.
+        expect(screen.queryByRole('button', { name: 'Reset filters' })).not.toBeInTheDocument();
     });
 
-    it('moves filter controls to a toolbar chip beside the search field', async () => {
+    it('opens a per-column add-filter popover beside the search field', async () => {
         const user = userEvent.setup();
         render(
             <DataTable
@@ -471,20 +476,19 @@ describe('DataTable customization', () => {
             />
         );
 
-        // Filter chip lives in the toolbar beside the global search field
-        expect(screen.getByRole('button', { name: 'Name • 1 selected' })).toBeInTheDocument();
+        // Add-filter button lives in the toolbar beside the global search field
+        expect(screen.getByRole('button', { name: 'Add Name filter' })).toBeInTheDocument();
 
-        // Clicking the chip opens a dropdown with the column's filter controls
-        await user.click(screen.getByRole('button', { name: 'Name • 1 selected' }));
+        // Clicking the button opens a popover with the column's filter controls
+        await user.click(screen.getByRole('button', { name: 'Add Name filter' }));
         expect(screen.getByLabelText('Filter Name value')).toBeInTheDocument();
 
-        // Column headers stay clean: only the sort indicator, no filter dropdown
+        // Column headers stay clean: only the sort indicator
         const table = screen.getByRole('table');
-        expect(within(table).queryByRole('button', { name: /Name •/ })).not.toBeInTheDocument();
         expect(within(table).getByRole('button', { name: /Sort by Name/ })).toBeInTheDocument();
     });
 
-    it('shows the selected count on a filter chip for multi-value filters', async () => {
+    it('shows filter options in the add-filter popover for multi-value filters', async () => {
         const user = userEvent.setup();
         render(
             <DataTable
@@ -517,16 +521,17 @@ describe('DataTable customization', () => {
             />
         );
 
-        expect(screen.getByRole('button', { name: 'Status • 2 selected' })).toBeInTheDocument();
+        // Add-filter button for the status column
+        expect(screen.getByRole('button', { name: 'Add Status filter' })).toBeInTheDocument();
 
-        // Opening the chip should show the restored multi-value options as checked.
-        await user.click(screen.getByRole('button', { name: 'Status • 2 selected' }));
+        // Opening the popover shows the restored options as checked.
+        await user.click(screen.getByRole('button', { name: 'Add Status filter' }));
         expect(screen.getByRole('menuitemcheckbox', { name: 'Active' })).toHaveAttribute('aria-checked', 'true');
         expect(screen.getByRole('menuitemcheckbox', { name: 'Inactive' })).toHaveAttribute('aria-checked', 'true');
         expect(screen.getByRole('menuitemcheckbox', { name: 'Archived' })).toHaveAttribute('aria-checked', 'false');
     });
 
-    it('keeps a filter entrypoint for eligible columns when no filter is active', async () => {
+    it('keeps an add-filter entrypoint for eligible columns when no filter is active', async () => {
         const user = userEvent.setup();
         render(
             <DataTable
@@ -538,20 +543,18 @@ describe('DataTable customization', () => {
             />
         );
 
-        // No filters are active, but the column still offers an entrypoint to
-        // start filtering or searching beside the global search field.
-        expect(screen.getByRole('button', { name: 'Name' })).toBeInTheDocument();
+        // No filters are active, but the column still offers an add-filter button
+        // beside the global search field.
+        expect(screen.getByRole('button', { name: 'Add Name filter' })).toBeInTheDocument();
 
-        // Closed state: filter controls are hidden until the chip is opened.
-        expect(screen.queryByLabelText('Search Name')).not.toBeInTheDocument();
+        // Closed state: filter controls are hidden until the button is opened.
         expect(screen.queryByLabelText('Filter Name value')).not.toBeInTheDocument();
 
-        await user.click(screen.getByRole('button', { name: 'Name' }));
-        expect(screen.getByLabelText('Search Name')).toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'Add Name filter' }));
         expect(screen.getByLabelText('Filter Name value')).toBeInTheDocument();
     });
 
-    it('toggles the filter dropdown open and closed, preserving aria-expanded', async () => {
+    it('toggles the filter popover open and closed, preserving aria-expanded', async () => {
         const user = userEvent.setup();
         render(
             <DataTable
@@ -583,17 +586,17 @@ describe('DataTable customization', () => {
             />
         );
 
-        const chip = screen.getByRole('button', { name: 'Status • 1 selected' });
-        expect(chip).toHaveAttribute('aria-haspopup', 'true');
-        expect(chip).toHaveAttribute('aria-expanded', 'false');
+        const button = screen.getByRole('button', { name: 'Add Status filter' });
+        expect(button).toHaveAttribute('aria-haspopup', 'true');
+        expect(button).toHaveAttribute('aria-expanded', 'false');
         expect(screen.queryByRole('menuitemcheckbox', { name: 'Active' })).not.toBeInTheDocument();
 
-        await user.click(chip);
-        expect(chip).toHaveAttribute('aria-expanded', 'true');
+        await user.click(button);
+        expect(button).toHaveAttribute('aria-expanded', 'true');
         expect(screen.getByRole('menuitemcheckbox', { name: 'Active' })).toBeChecked();
 
-        await user.click(chip);
-        expect(chip).toHaveAttribute('aria-expanded', 'false');
+        await user.click(button);
+        expect(button).toHaveAttribute('aria-expanded', 'false');
         expect(screen.queryByRole('menuitemcheckbox', { name: 'Active' })).not.toBeInTheDocument();
     });
 
@@ -614,7 +617,7 @@ describe('DataTable customization', () => {
             />
         );
 
-        expect(screen.getByText(/Showing/).textContent).toBe('Showing 0 to 0 of 0 results');
+        expect(screen.getByText('0 rows selected.')).toBeInTheDocument();
     });
 
     it('renders the correct zero-results summary when a search returns no results', () => {
@@ -642,7 +645,7 @@ describe('DataTable customization', () => {
             />
         );
 
-        expect(screen.getByText(/Showing/).textContent).toBe('Showing 0 to 0 of 0 results');
+        expect(screen.getByText('0 rows selected.')).toBeInTheDocument();
         expect(screen.getByText('No results found')).toBeInTheDocument();
     });
 
@@ -666,7 +669,7 @@ describe('DataTable customization', () => {
         expect(screen.getByText('No results found')).toBeInTheDocument();
 
         // open the column visibility menu and hide the "Status" column
-        fireEvent.click(screen.getByRole('button', { name: /Columns/ }));
+        fireEvent.click(screen.getByRole('button', { name: /View/ }));
         const checkboxes = screen.getAllByRole('menuitemcheckbox');
         fireEvent.click(checkboxes[2]); // Status column
 
@@ -712,7 +715,7 @@ describe('DataTable customization', () => {
         expect(onRowClick).toHaveBeenCalledTimes(1);
     });
 
-    it('cancels pending debounce timers when Reset is clicked and visits immediately', () => {
+    it('debounces search input and only visits after the debounce elapses', () => {
         vi.useFakeTimers();
 
         render(
@@ -730,17 +733,19 @@ describe('DataTable customization', () => {
             />
         );
 
-        const searchInput = screen.getByLabelText('Global search');
+        const searchInput = screen.getByLabelText('Search titles');
         fireEvent.change(searchInput, { target: { value: 'draft-query' } });
 
-        const resetButton = screen.getByRole('button', { name: 'Reset filters' });
-        fireEvent.click(resetButton);
+        // No visit should fire immediately on input.
+        const callsBefore = (router.visit as ReturnType<typeof vi.fn>).mock.calls.length;
+        vi.advanceTimersByTime(100);
+        expect((router.visit as ReturnType<typeof vi.fn>).mock.calls.length).toBe(callsBefore);
 
-        vi.runAllTimers();
-
+        // Visit fires once the debounce elapses.
+        vi.advanceTimersByTime(300);
         const calls = (router.visit as ReturnType<typeof vi.fn>).mock.calls;
         const lastUrl = calls[calls.length - 1]?.[0] as string;
-        expect(lastUrl).not.toContain('draft-query');
+        expect(lastUrl).toContain('draft-query');
 
         vi.useRealTimers();
     });
@@ -779,7 +784,7 @@ describe('DataTable customization', () => {
         expect(screen.getByRole('status')).toHaveTextContent('1 of 2 row(s) selected.');
 
         fireEvent.click(checkbox);
-        expect(screen.getByRole('status')).toHaveTextContent('Showing 1 to 2 of 2 results');
+        expect(screen.getByRole('status')).toHaveTextContent('0 rows selected.');
     });
 
     it('includes active perPage in options when missing from perPageOptions', () => {

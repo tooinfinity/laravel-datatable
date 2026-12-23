@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 // useLayoutEffect in the browser to apply generation changes before paint;
 // falls back to useEffect during server-side rendering to avoid SSR warnings.
@@ -30,6 +30,7 @@ import type {
 } from './types';
 import { dataTableFeatures, type DataTableFeatures } from './table-features';
 import { defaultCellFormatter } from './cell-formatters';
+import { statusCell, titleCell } from './data-table-cells';
 import {
     DEFAULT_QUERY_KEYS,
     getPendingEndpointDataProps,
@@ -49,6 +50,9 @@ type StateUpdater<T> = T | ((_old: T) => T);
 
 /** Id of the client side column that renders the row actions. */
 export const DATA_TABLE_ACTIONS_COLUMN_ID = '__actions';
+
+/** Id of the client side column that renders the row selection checkboxes. */
+export const DATA_TABLE_SELECTION_COLUMN_ID = '__selection';
 
 /**
  * Reads the current Inertia page props without requiring an Inertia context.
@@ -130,6 +134,7 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
 
     const debounceMs = initialData.config?.debounce ?? 300;
     const perPageOptions = initialData.config?.per_page_options ?? [10, 25, 50, 100];
+    const maxSorts = initialData.config?.max_sorts ?? 10;
     const KEYS: QueryKeys = useMemo<QueryKeys>(() => {
         const keys = {
             ...DEFAULT_QUERY_KEYS,
@@ -183,7 +188,15 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
 
         const serverColumns = initialData.columns.map((col: DataTableColumn<TData>) => {
             const override = overrides.get(col.name);
-            const renderer = cells?.[col.name] ?? col.cell ?? defaultCellFormatter;
+            const meta = col as unknown as { filter_options?: Array<{ value: unknown; label: string; icon?: string }> };
+            const renderer =
+                cells?.[col.name] ??
+                col.cell ??
+                (col.name === 'title'
+                    ? titleCell
+                    : meta.filter_options?.length
+                        ? statusCell
+                        : defaultCellFormatter);
 
             const base = columnHelper.accessor(
                 (row: TData) => row[col.name as keyof TData] as unknown,
@@ -243,28 +256,61 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
                 }) as ColumnDef<DataTableFeatures, TData, unknown>
             );
 
-        if (!actions) {
-            return [...serverColumns, ...clientColumns];
+        const allColumns: ColumnDef<DataTableFeatures, TData, unknown>[] = [];
+
+        // Selection column renders the per-row checkbox and the header
+        // select-all checkbox. It is client-only and excluded from visibility
+        // toggling and filtering.
+        if (enableRowSelection) {
+            const selectionColumn: ColumnDef<DataTableFeatures, TData, unknown> = {
+                id: DATA_TABLE_SELECTION_COLUMN_ID,
+                header: ({ table }) =>
+                    React.createElement('input', {
+                        type: 'checkbox',
+                        checked: table.getIsAllPageRowsSelected(),
+                        onChange: table.getToggleAllPageRowsSelectedHandler(),
+                        'aria-label': 'Select all rows on this page',
+                    }),
+                cell: ({ row }) =>
+                    React.createElement('input', {
+                        type: 'checkbox',
+                        checked: row.getIsSelected(),
+                        onChange: row.getToggleSelectedHandler(),
+                        'aria-label': `Select row ${row.index}`,
+                    }),
+                enableSorting: false,
+                enableGlobalFilter: false,
+                enableColumnFilter: false,
+                meta: {
+                    client_only: true,
+                },
+            };
+            allColumns.push(selectionColumn);
         }
 
-        const actionsColumn: ColumnDef<DataTableFeatures, TData, unknown> = {
-            id: DATA_TABLE_ACTIONS_COLUMN_ID,
-            header: () => null,
-            cell: (info) =>
-                actions({
-                    row: info.row.original,
-                    rowIndex: info.row.index,
-                }),
-            enableSorting: false,
-            enableGlobalFilter: false,
-            enableColumnFilter: false,
-            meta: {
-                client_only: true,
-            },
-        };
+        allColumns.push(...serverColumns, ...clientColumns);
 
-        return [...serverColumns, ...clientColumns, actionsColumn];
-    }, [initialData.columns, columnHelper, columnOverrides, cells, actions]);
+        if (actions) {
+            const actionsColumn: ColumnDef<DataTableFeatures, TData, unknown> = {
+                id: DATA_TABLE_ACTIONS_COLUMN_ID,
+                header: () => null,
+                cell: (info) =>
+                    actions({
+                        row: info.row.original,
+                        rowIndex: info.row.index,
+                    }),
+                enableSorting: false,
+                enableGlobalFilter: false,
+                enableColumnFilter: false,
+                meta: {
+                    client_only: true,
+                },
+            };
+            allColumns.push(actionsColumn);
+        }
+
+        return allColumns;
+    }, [initialData.columns, columnHelper, columnOverrides, cells, actions, enableRowSelection]);
 
     const [sorting, setSorting] = useState<SortingState>(
         state.sort.map((s) => ({ id: s.column, desc: s.direction === 'desc' }))
@@ -1049,6 +1095,7 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
         rowSelection,
         setRowSelection,
         perPageOptions,
+        maxSorts,
         columnSearches,
         isLoading,
         error,

@@ -18,6 +18,7 @@ Object.defineProperty(window, 'location', {
 vi.mock('@inertiajs/react', () => ({
     router: {
         visit: vi.fn(),
+        get: vi.fn(),
     },
     usePage: () => ({
         props: {},

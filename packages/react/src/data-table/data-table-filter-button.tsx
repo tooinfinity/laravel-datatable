@@ -1,0 +1,290 @@
+'use client';
+
+import { useState } from 'react';
+import type { DataTableColumnMeta, DataTableFeatures } from './table-features';
+import type { Column, RowData } from '@tanstack/react-table';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import {
+    DropdownMenu,
+    DropdownMenuCheckboxItem,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuRadioGroup,
+    DropdownMenuRadioItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+
+interface DataTableFilterButtonProps<TData extends RowData = Record<string, unknown>> {
+    /** The TanStack column whose filter this button manages. */
+    column: Column<DataTableFeatures, TData, unknown>;
+    /** Current filter value for this column. */
+    filterValue: unknown;
+    /** Fired when the user picks a filter value. */
+    onFilterChange: (_column: string, _value: unknown) => void;
+    /** Fired when the user clears the filter. */
+    onClearFilter: (_column: string) => void;
+}
+
+/** Renders a `+ {Label}` add-filter button per filterable column. */
+export function DataTableFilterButton<TData extends RowData = Record<string, unknown>>({
+    column,
+    filterValue,
+    onFilterChange,
+    onClearFilter,
+}: DataTableFilterButtonProps<TData>) {
+    const meta = column.columnDef.meta as DataTableColumnMeta | undefined;
+    const label = typeof column.columnDef.header === 'string' ? (column.columnDef.header as string) : column.id;
+    const filterType = meta?.filter_type ?? 'select';
+    const filterOptions = meta?.filter_options ?? [];
+
+    const [menuOpen, setMenuOpen] = useState<boolean>(false);
+
+    const isActive = filterValue !== '' && filterValue !== null && filterValue !== undefined;
+
+    const handleSelectChange = (value: string | number) => {
+        onFilterChange(column.id, value);
+        setMenuOpen(false);
+    };
+
+    const toggleMultiSelect = (value: string | number, checked: boolean): unknown => {
+        const current = Array.isArray(filterValue) ? [...filterValue] : [];
+        if (checked) {
+            if (!current.some((member) => String(member) === String(value))) {
+                current.push(value);
+            }
+            return current;
+        }
+        const next = current.filter((member) => String(member) !== String(value));
+        return next.length > 0 ? next : undefined;
+    };
+
+    const handleFilterBooleanChange = (value: boolean) => {
+        onFilterChange(column.id, value);
+        setMenuOpen(false);
+    };
+
+    const filterValueMatchesBoolean = (value: unknown): 'true' | 'false' | undefined => {
+        if (value === true || value === 'true' || value === '1') {
+            return 'true';
+        }
+        if (value === false || value === 'false' || value === '0') {
+            return 'false';
+        }
+        return undefined;
+    };
+
+    const handleTextChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+        onFilterChange(column.id, event.target.value);
+    };
+
+    const handleClear = () => {
+        onClearFilter(column.id);
+        setMenuOpen(false);
+    };
+
+    const optionSelected = (option: { value: string | number; label: string; icon?: string }): boolean => {
+        if (Array.isArray(filterValue)) {
+            return filterValue.some((member) => String(member) === String(option.value));
+        }
+        return String(filterValue) === String(option.value);
+    };
+
+    return (
+        <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
+            <DropdownMenuTrigger asChild>
+                <Button
+                    variant="outline"
+                    size="sm"
+                    className="flex items-center gap-1.5 h-8 px-2.5 text-xs text-foreground hover:bg-accent"
+                    aria-haspopup="true"
+                    aria-expanded={menuOpen}
+                    aria-label={`Add ${label} filter`}
+                >
+                    <span className="shrink-0">+</span>
+                    {label}
+                </Button>
+            </DropdownMenuTrigger>
+            {menuOpen && (
+                <DropdownMenuContent className="w-60 p-2" sideOffset={6} align="end">
+                    <DropdownMenuLabel className="px-1 text-xs font-semibold text-muted-foreground">
+                        Add {label} filter
+                    </DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+
+                    {filterType === 'select' && filterOptions.length > 0 && (
+                        <div className="space-y-0.5 p-1 max-h-[200px] overflow-y-auto">
+                            {filterOptions.map((option) => (
+                                <DropdownMenuCheckboxItem
+                                    key={String(option.value)}
+                                    checked={optionSelected(option)}
+                                    onCheckedChange={(checked) => {
+                                        if (checked) {
+                                            handleSelectChange(option.value);
+                                        } else {
+                                            onFilterChange(column.id, undefined);
+                                        }
+                                    }}
+                                    className={`flex items-center gap-2 px-2 py-1 text-xs rounded cursor-pointer ${
+                                        optionSelected(option)
+                                            ? 'bg-primary/10 text-primary font-medium'
+                                            : 'hover:bg-accent'
+                                    }`}
+                                >
+                                    {option.icon && (
+                                        <span className="shrink-0 text-xs" aria-hidden="true">
+                                            {renderIcon(option.icon)}
+                                        </span>
+                                    )}
+                                    <span className="truncate">{option.label}</span>
+                                </DropdownMenuCheckboxItem>
+                            ))}
+                        </div>
+                    )}
+
+                    {filterType === 'multi_select' && filterOptions.length > 0 && (
+                        <div className="space-y-0.5 p-1 max-h-[200px] overflow-y-auto">
+                            {filterOptions.map((option) => (
+                                <DropdownMenuCheckboxItem
+                                    key={String(option.value)}
+                                    checked={optionSelected(option)}
+                                    onCheckedChange={(checked) => {
+                                        const next = toggleMultiSelect(option.value, checked);
+                                        onFilterChange(column.id, next);
+                                    }}
+                                    className={`flex items-center gap-2 px-2 py-1 text-xs rounded cursor-pointer ${
+                                        optionSelected(option)
+                                            ? 'bg-primary/10 text-primary font-medium'
+                                            : 'hover:bg-accent'
+                                    }`}
+                                    onSelect={(event) => event.preventDefault()}
+                                >
+                                    {option.icon && (
+                                        <span className="shrink-0 text-xs" aria-hidden="true">
+                                            {renderIcon(option.icon)}
+                                        </span>
+                                    )}
+                                    <span className="truncate">{option.label}</span>
+                                </DropdownMenuCheckboxItem>
+                            ))}
+                        </div>
+                    )}
+
+                    {filterType === 'boolean' && (
+                        <DropdownMenuRadioGroup
+                            value={filterValueMatchesBoolean(filterValue)}
+                            onValueChange={(value) => {
+                                handleFilterBooleanChange(value === 'true');
+                            }}
+                            className="space-y-0.5 p-1"
+                        >
+                            <DropdownMenuRadioItem
+                                value="true"
+                                className={`flex items-center gap-2 px-2 py-1 text-xs rounded cursor-pointer ${
+                                    filterValueMatchesBoolean(filterValue) === 'true'
+                                        ? 'bg-primary/10 text-primary font-medium'
+                                        : 'hover:bg-accent'
+                                }`}
+                            >
+                                <span className="truncate">Yes</span>
+                            </DropdownMenuRadioItem>
+                            <DropdownMenuRadioItem
+                                value="false"
+                                className={`flex items-center gap-2 px-2 py-1 text-xs rounded cursor-pointer ${
+                                    filterValueMatchesBoolean(filterValue) === 'false'
+                                        ? 'bg-primary/10 text-primary font-medium'
+                                        : 'hover:bg-accent'
+                                }`}
+                            >
+                                <span className="truncate">No</span>
+                            </DropdownMenuRadioItem>
+                        </DropdownMenuRadioGroup>
+                    )}
+
+                    {filterType === 'text' && (
+                        <div className="p-1 space-y-1.5">
+                            <label
+                                className="block text-[11px] font-medium text-muted-foreground"
+                                htmlFor={`toolbar-filter-value-${column.id}`}
+                            >
+                                Filter value
+                            </label>
+                            <Input
+                                id={`toolbar-filter-value-${column.id}`}
+                                aria-label={`Filter ${label} value`}
+                                placeholder={`Filter ${label}...`}
+                                value={typeof filterValue === 'string' ? filterValue : ''}
+                                onChange={handleTextChange}
+                                className="h-7 text-xs"
+                            />
+                        </div>
+                    )}
+
+                    {String(filterType) === 'date-range' && (
+                        <div className="p-1 space-y-1.5">
+                            <label className="block text-[11px] font-medium text-muted-foreground">
+                                Date range
+                            </label>
+                            <div className="flex gap-1">
+                                <Input
+                                    type="date"
+                                    placeholder="From"
+                                    className="h-7 text-xs flex-1"
+                                    onChange={(event) => onFilterChange(column.id, event.target.value)}
+                                />
+                                <Input
+                                    type="date"
+                                    placeholder="To"
+                                    className="h-7 text-xs flex-1"
+                                    onChange={(event) => onFilterChange(column.id, event.target.value)}
+                                />
+                            </div>
+                        </div>
+                    )}
+
+                    <DropdownMenuSeparator />
+                    {isActive && (
+                        <DropdownMenuItem
+                            onClick={handleClear}
+                            className="text-xs text-destructive hover:bg-destructive/10 cursor-pointer font-medium px-2 py-1 rounded"
+                        >
+                            Clear filter
+                        </DropdownMenuItem>
+                    )}
+                </DropdownMenuContent>
+            )}
+        </DropdownMenu>
+    );
+}
+
+/** Renders a small inline icon for a named icon key, with a text fallback. */
+function renderIcon(name: string): React.ReactNode {
+    const icons: Record<string, React.ReactNode> = {
+        'circle-slash': (
+            <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10" />
+                <path d="m4.93 4.93 14.14 14.14" />
+            </svg>
+        ),
+        'circle-check': (
+            <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10" />
+                <polyline points="20 6 9 17 4 12" />
+            </svg>
+        ),
+        'arrow-down': (
+            <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <polyline points="6 9 12 15 18 9" />
+            </svg>
+        ),
+        'arrow-up': (
+            <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <polyline points="18 15 12 9 6 15" />
+            </svg>
+        ),
+    };
+
+    return icons[name] ?? <span className="text-xs" aria-hidden="true">{name}</span>;
+}

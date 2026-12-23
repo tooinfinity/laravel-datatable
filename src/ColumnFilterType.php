@@ -10,4 +10,5 @@ enum ColumnFilterType: string
     case Select = 'select';
     case MultiSelect = 'multi_select';
     case Boolean = 'boolean';
+    case DateRange = 'date-range';
 }

@@ -1668,7 +1668,7 @@ describe('useDataTable', () => {
 
         expect(capturedResult!.state.filters).toEqual({ status: ['1', '2'] });
 
-        fireEvent.click(screen.getByRole('button', { name: /^Status/ }));
+        fireEvent.click(screen.getByRole('button', { name: 'Add Status filter' }));
         expect(screen.getByRole('menuitemcheckbox', { name: 'One' })).toHaveAttribute('aria-checked', 'true');
         expect(screen.getByRole('menuitemcheckbox', { name: 'Two' })).toHaveAttribute('aria-checked', 'true');
         expect(screen.getByRole('menuitemcheckbox', { name: 'Three' })).toHaveAttribute('aria-checked', 'false');
@@ -1768,7 +1768,7 @@ describe('useDataTable', () => {
         const { rerender } = render(<TestWrapper data={initialData} />);
 
         // 1. Select multiple options (draft, published).
-        fireEvent.click(screen.getByRole('button', { name: /^Status/ }));
+        fireEvent.click(screen.getByRole('button', { name: 'Add Status filter' }));
         fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Draft' }));
         fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Published' }));
         act(() => vi.advanceTimersByTime(300));
@@ -2634,7 +2634,7 @@ describe('useDataTable', () => {
         expect(capturedResult!.state.filters).toEqual({ is_admin: 'true' });
 
         // Open the filter menu and verify the Yes radio is checked.
-        fireEvent.click(screen.getByRole('button', { name: /^Is Admin/ }));
+        fireEvent.click(screen.getByRole('button', { name: 'Add Is Admin filter' }));
         expect(screen.getByRole('menuitemradio', { name: 'Yes' })).toHaveAttribute('aria-checked', 'true');
         expect(screen.getByRole('menuitemradio', { name: 'No' })).toHaveAttribute('aria-checked', 'false');
 

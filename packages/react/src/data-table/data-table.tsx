@@ -37,7 +37,7 @@ export interface DataTableProps<TData extends RowData> {
     cells?: DataTableCellRenderers<TData>;
     /** Renders a trailing actions cell for every row. */
     actions?: DataTableRowActions<TData>;
-    /** Extra content rendered next to the search field. */
+    /** Extra content rendered in the toolbar's left group. */
     toolbar?: ReactNode;
     /** Replaces the default empty state. */
     empty?: ReactNode;
@@ -49,7 +49,7 @@ export interface DataTableProps<TData extends RowData> {
     enableRowSelection?: boolean | ((row: Row<DataTableFeatures, TData>) => boolean);
     /** Callback fired when row selection changes. */
     onRowSelectionChange?: (_selection: RowSelectionState) => void;
-    /** Options forwarded to the Inertia `router.visit` call. */
+    /** Options forwarded to the Inertia `router.get` call. */
     visitOptions?: DataTableVisitOptions;
     /**
      * Optional explicit endpoint URL for the DataTable visits.
@@ -107,15 +107,13 @@ const DataTableComponent = forwardRef<HTMLTableElement, DataTableProps<Record<st
             handlePageChange,
             handlePerPageChange,
             handleSearchChange,
-            handleColumnSearchChange,
             handleFilterChange,
             handleClearColumnFilter,
-            handleResetFilters,
-            isFiltered,
             state,
             perPageOptions,
-            columnSearches,
             isLoading,
+            rowSelection,
+            maxSorts,
         } = useDataTable<Record<string, unknown>>({
             data,
             dataPropName,
@@ -136,19 +134,35 @@ const DataTableComponent = forwardRef<HTMLTableElement, DataTableProps<Record<st
             table.getAllLeafColumns().filter((column) => column.getIsVisible()).length
         );
 
+        // Row selection is client-only and cleared on page/filter/sort change
+        // by the hook; it is only read here for the selection count and bulk
+        // actions slot.
+        const selectedCount = table.getSelectedRowModel().rows.length;
+
         return (
             <div className="space-y-4">
                 <DataTableToolbar
                     table={table}
                     search={state.search}
                     onSearchChange={handleSearchChange}
-                    isFiltered={isFiltered}
-                    onReset={handleResetFilters}
                     filters={state.filters}
-                    columnSearches={columnSearches}
                     onFilterChange={handleFilterChange}
-                    onColumnSearchChange={handleColumnSearchChange}
                     onClearFilter={handleClearColumnFilter}
+                    maxSorts={maxSorts}
+                    onSortChange={() => {
+                        // Sort changes are applied through `table.setSorting`
+                        // inside `DataTableSortMenu`, which flows through
+                        // `handleSortChange` and issues the partial reload.
+                        // This callback is intentionally a no-op to avoid a
+                        // duplicate visit.
+                    }}
+                    rowSelection={rowSelection}
+                    onBulkAction={(_action: string, _rowIds: string[]) => {
+                        // Bulk actions are intentionally a no-op by default;
+                        // consumers implement the action (e.g. a delete visit)
+                        // by passing their own handler through `cells`/`actions`
+                        // or by wrapping this component.
+                    }}
                 >
                     {toolbar}
                 </DataTableToolbar>
@@ -262,7 +276,7 @@ const DataTableComponent = forwardRef<HTMLTableElement, DataTableProps<Record<st
                     totalPages={data.meta.last_page}
                     totalItems={data.meta.total}
                     resultRange={data.meta}
-                    selectedCount={table.getSelectedRowModel().rows.length}
+                    selectedCount={selectedCount}
                 />
                 {children}
             </div>
