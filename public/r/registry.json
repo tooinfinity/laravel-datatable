@@ -68,6 +68,11 @@
           "path": "packages/react/src/data-table/use-data-table.ts",
           "type": "registry:hook",
           "target": "@components/data-table/use-data-table.ts"
+        },
+        {
+          "path": "packages/react/src/data-table/endpoint-query-merge.ts",
+          "type": "registry:lib",
+          "target": "@components/data-table/endpoint-query-merge.ts"
         }
       ],
       "dependencies": [
