@@ -116,6 +116,66 @@ describe('Column', function (): void {
         expect($column->filterType)->toBe('select'); // defaults to select when options provided
     });
 
+    it('allows setting filter options with value-keyed shorthand and icon', function (): void {
+        $options = [
+            'canceled' => ['label' => 'Canceled', 'icon' => 'circle-slash'],
+            'done' => ['label' => 'Done', 'icon' => 'circle-check'],
+        ];
+        $column = Column::make('status')->filterable(type: 'select', options: $options);
+
+        expect($column->filterOptions)->toBe([
+            ['value' => 'canceled', 'label' => 'Canceled', 'icon' => 'circle-slash'],
+            ['value' => 'done', 'label' => 'Done', 'icon' => 'circle-check'],
+        ]);
+        expect($column->filterType)->toBe('select');
+    });
+
+    it('allows setting filter options with value-keyed shorthand without icon', function (): void {
+        $options = [
+            'active' => ['label' => 'Active'],
+            'inactive' => ['label' => 'Inactive'],
+        ];
+        $column = Column::make('status')->filterable()->filterOptions($options);
+
+        expect($column->filterOptions)->toBe([
+            ['value' => 'active', 'label' => 'Active'],
+            ['value' => 'inactive', 'label' => 'Inactive'],
+        ]);
+        expect($column->filterType)->toBe('select');
+    });
+
+    it('covers every filterable() combination including value-keyed with and without icon', function (): void {
+        // Canonical form, no icon.
+        $canonical = Column::make('status')->filterable(type: 'select', options: [
+            ['value' => 'a', 'label' => 'A'],
+        ]);
+        expect($canonical->filterOptions)->toBe([['value' => 'a', 'label' => 'A']]);
+
+        // Canonical form, with icon.
+        $canonicalWithIcon = Column::make('status')->filterable(type: 'select', options: [
+            ['value' => 'b', 'label' => 'B', 'icon' => 'circle-slash'],
+        ]);
+        expect($canonicalWithIcon->filterOptions)->toBe([
+            ['value' => 'b', 'label' => 'B', 'icon' => 'circle-slash'],
+        ]);
+
+        // Value-keyed form, without icon (via filterable() with null type).
+        $valueKeyedNoIcon = Column::make('status')->filterable(options: [
+            'c' => ['label' => 'C'],
+        ]);
+        expect($valueKeyedNoIcon->filterOptions)->toBe([['value' => 'c', 'label' => 'C']]);
+        expect($valueKeyedNoIcon->filterType)->toBeNull();
+
+        // Value-keyed form, with icon (via filterOptions() after filterType()).
+        $valueKeyedWithIcon = Column::make('status')->filterType('select')->filterOptions([
+            'd' => ['label' => 'D', 'icon' => 'circle-check'],
+        ]);
+        expect($valueKeyedWithIcon->filterOptions)->toBe([
+            ['value' => 'd', 'label' => 'D', 'icon' => 'circle-check'],
+        ]);
+        expect($valueKeyedWithIcon->filterType)->toBe('select');
+    });
+
     describe('filterEnum', function (): void {
         it('derives select options from a string-backed enum', function (): void {
             $column = Column::make('status')->filterable()->filterEnum(TestPostStatus::class);
