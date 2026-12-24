@@ -21,7 +21,7 @@ export function statusCell<TData extends RowData>(
     const option = options.find((o) => String(o.value) === String(value));
 
     if (!option) {
-        return value === null || value === undefined ? '—' : String(value);
+        return displayValue(value);
     }
 
     return (
@@ -56,7 +56,7 @@ export function titleCell<TData extends RowData>(
                     {String(type)}
                 </span>
             )}
-            <span className="truncate">{value === null || value === undefined ? '—' : String(value)}</span>
+            <span className="truncate">{displayValue(value)}</span>
         </div>
     );
 }
@@ -89,4 +89,22 @@ function renderIcon(name: string): React.ReactNode {
     };
 
     return icons[name] ?? <span className="text-xs" aria-hidden="true">{name}</span>;
+}
+
+/**
+ * Safely render a cell value as a string without triggering oxlint's
+ * `no-base-to-string` rule on unknown-typed values. Objects without a custom
+ * `toString()` would otherwise stringify to `[object Object]`; JSON-encoding
+ * them is the deterministic fallback.
+ */
+function displayValue(value: unknown): string {
+    if (value === null || value === undefined) {
+        return '—';
+    }
+
+    if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+        return String(value);
+    }
+
+    return JSON.stringify(value);
 }
