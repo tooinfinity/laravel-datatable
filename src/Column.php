@@ -85,6 +85,10 @@ final readonly class Column implements JsonSerializable
      */
     public function filterable(bool $value = true, ?string $type = null, array $options = []): self
     {
+        if ($type !== null) {
+            $this->validateFilterType($type);
+        }
+
         return $this->with([
             'filterable' => $value,
             'filterType' => $type ?? $this->filterType,
@@ -100,18 +104,7 @@ final readonly class Column implements JsonSerializable
     public function filterType(string|ColumnFilterType $type): self
     {
         $value = $type instanceof ColumnFilterType ? $type->value : $type;
-        $supportedTypes = array_map(
-            static fn (ColumnFilterType $filterType): string => $filterType->value,
-            ColumnFilterType::cases(),
-        );
-
-        if (! in_array($value, $supportedTypes, true)) {
-            $supportedTypesMessage = "'".implode("', '", $supportedTypes)."'";
-
-            throw new InvalidArgumentException(
-                "Filter type [{$value}] is not supported. Supported filter types are {$supportedTypesMessage}.",
-            );
-        }
+        $this->validateFilterType($value);
 
         return $this->with(['filterType' => $value]);
     }
@@ -376,6 +369,26 @@ final readonly class Column implements JsonSerializable
     {
         if (! in_array($alignment, ['left', 'center', 'right'], true)) {
             throw new InvalidArgumentException("Alignment [{$alignment}] is not supported. Use 'left', 'center' or 'right'.");
+        }
+    }
+
+    /**
+     * Validate that a filter type is one of the supported values.
+     *
+     * @throws InvalidArgumentException When the filter type is not supported.
+     */
+    private function validateFilterType(string $type): void
+    {
+        $supportedTypes = array_map(
+            static fn (ColumnFilterType $filterType): string => $filterType->value,
+            ColumnFilterType::cases(),
+        );
+
+        if (! in_array($type, $supportedTypes, true)) {
+            $supportedTypesMessage = "'".implode("', '", $supportedTypes)."'";
+            throw new InvalidArgumentException(
+                "Filter type [{$type}] is not supported. Supported filter types are {$supportedTypesMessage}.",
+            );
         }
     }
 

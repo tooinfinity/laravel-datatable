@@ -37,8 +37,15 @@ export function DataTableFilterButton<TData extends RowData = Record<string, unk
 }: DataTableFilterButtonProps<TData>) {
     const meta = column.columnDef.meta as DataTableColumnMeta | undefined;
     const label = typeof column.columnDef.header === 'string' ? (column.columnDef.header as string) : column.id;
-    const filterType = meta?.filter_type ?? 'select';
     const filterOptions = meta?.filter_options ?? [];
+    // Columns declared with `->filterable()` and no type/options fall back to a
+    // text input. When options are declared (even with a null filter_type), infer
+    // a select filter so the options are actually usable.
+    const filterType = meta?.filter_type ?? (filterOptions.length > 0 ? 'select' : 'text');
+    const rangeValue =
+        filterType === 'date-range' && filterValue && typeof filterValue === 'object' && !Array.isArray(filterValue)
+            ? (filterValue as { from: string; to: string })
+            : { from: '', to: '' };
 
     const [menuOpen, setMenuOpen] = useState<boolean>(false);
 
@@ -124,7 +131,13 @@ export function DataTableFilterButton<TData extends RowData = Record<string, unk
                                         if (checked) {
                                             handleSelectChange(option.value);
                                         } else {
-                                            onFilterChange(column.id, undefined);
+                                            // When the restored value is an array, remove only the
+                                            // clicked member instead of clearing every constraint.
+                                            const current = Array.isArray(filterValue) ? [...filterValue] : [];
+                                            const next = current.filter(
+                                                (member) => String(member) !== String(option.value)
+                                            );
+                                            onFilterChange(column.id, next.length > 0 ? next : undefined);
                                         }
                                     }}
                                     className={`flex items-center gap-2 px-2 py-1 text-xs rounded cursor-pointer ${
@@ -224,22 +237,43 @@ export function DataTableFilterButton<TData extends RowData = Record<string, unk
 
                     {String(filterType) === 'date-range' && (
                         <div className="p-1 space-y-1.5">
-                            <label className="block text-[11px] font-medium text-muted-foreground">
-                                Date range
-                            </label>
                             <div className="flex gap-1">
-                                <Input
-                                    type="date"
-                                    placeholder="From"
-                                    className="h-7 text-xs flex-1"
-                                    onChange={(event) => onFilterChange(column.id, event.target.value)}
-                                />
-                                <Input
-                                    type="date"
-                                    placeholder="To"
-                                    className="h-7 text-xs flex-1"
-                                    onChange={(event) => onFilterChange(column.id, event.target.value)}
-                                />
+                                <div className="flex-1">
+                                    <label
+                                        htmlFor={`toolbar-filter-from-${column.id}`}
+                                        className="block text-[11px] font-medium text-muted-foreground"
+                                    >
+                                        From
+                                    </label>
+                                    <Input
+                                        id={`toolbar-filter-from-${column.id}`}
+                                        type="date"
+                                        aria-label={`From date for ${label} filter`}
+                                        value={rangeValue.from}
+                                        onChange={(event) => {
+                                            onFilterChange(column.id, { ...rangeValue, from: event.target.value });
+                                        }}
+                                        className="h-7 text-xs flex-1"
+                                    />
+                                </div>
+                                <div className="flex-1">
+                                    <label
+                                        htmlFor={`toolbar-filter-to-${column.id}`}
+                                        className="block text-[11px] font-medium text-muted-foreground"
+                                    >
+                                        To
+                                    </label>
+                                    <Input
+                                        id={`toolbar-filter-to-${column.id}`}
+                                        type="date"
+                                        aria-label={`To date for ${label} filter`}
+                                        value={rangeValue.to}
+                                        onChange={(event) => {
+                                            onFilterChange(column.id, { ...rangeValue, to: event.target.value });
+                                        }}
+                                        className="h-7 text-xs flex-1"
+                                    />
+                                </div>
                             </div>
                         </div>
                     )}

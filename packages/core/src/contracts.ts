@@ -1,7 +1,7 @@
 /** Framework-neutral contract shared by frontend adapters. */
 export type DataTableColumnAlign = 'left' | 'center' | 'right';
 
-export type DataTableColumnFilterType = 'text' | 'select' | 'multi_select' | 'boolean';
+export type DataTableColumnFilterType = 'text' | 'select' | 'multi_select' | 'boolean' | 'date-range';
 
 export interface DataTableColumnContract {
     name: string;
@@ -11,7 +11,7 @@ export interface DataTableColumnContract {
     filterable: boolean;
     hidden: boolean;
     filter_type?: DataTableColumnFilterType | null;
-    filter_options?: Array<{ value: string | number; label: string }>;
+    filter_options?: Array<{ value: string | number; label: string; icon?: string }>;
     align?: DataTableColumnAlign;
 }
 

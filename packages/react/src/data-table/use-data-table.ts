@@ -264,18 +264,22 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
         if (enableRowSelection) {
             const selectionColumn: ColumnDef<DataTableFeatures, TData, unknown> = {
                 id: DATA_TABLE_SELECTION_COLUMN_ID,
-                header: ({ table }) =>
-                    React.createElement('input', {
+                header: ({ table }) => {
+                    const canSelectAny = table.getRowModel().rows.some((row) => row.getCanSelect?.());
+                    return React.createElement('input', {
                         type: 'checkbox',
                         checked: table.getIsAllPageRowsSelected(),
                         onChange: table.getToggleAllPageRowsSelectedHandler(),
+                        disabled: !canSelectAny,
                         'aria-label': 'Select all rows on this page',
-                    }),
+                    });
+                },
                 cell: ({ row }) =>
                     React.createElement('input', {
                         type: 'checkbox',
                         checked: row.getIsSelected(),
                         onChange: row.getToggleSelectedHandler(),
+                        disabled: !row.getCanSelect?.(),
                         'aria-label': `Select row ${row.index}`,
                     }),
                 enableSorting: false,
@@ -496,6 +500,10 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
 
                 if (Array.isArray(value)) {
                     value.forEach((item) => currentParams.append(`${key}[]`, String(item as string)));
+                } else if (typeof value === 'object' && value !== null) {
+                    // Range values (e.g. { from, to } for date-range filters) are
+                    // serialized as JSON so the backend can decode them.
+                    currentParams.set(key, JSON.stringify(value));
                 } else if (value !== '' && value !== null && value !== undefined) {
                     currentParams.set(key, String(value as string));
                 }

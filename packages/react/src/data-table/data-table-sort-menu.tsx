@@ -102,9 +102,21 @@ export function DataTableSortMenu<TData extends RowData = Record<string, unknown
         (columnId: string) => {
             const column = table.getColumn(columnId);
             column?.toggleSorting?.();
+            // Notify the sort change for every toggle/remove so consumers can
+            // react to the updated sort list (not just reorders via apply).
+            const next: Array<{ column: string; direction: 'asc' | 'desc' }> = table
+                .getAllLeafColumns()
+                .filter((c) => c.getIsSorted?.() !== false)
+                .sort((a, b) => {
+                    const aIndex = a.getSortIndex?.() ?? Number.MAX_SAFE_INTEGER;
+                    const bIndex = b.getSortIndex?.() ?? Number.MAX_SAFE_INTEGER;
+                    return aIndex - bIndex;
+                })
+                .map((c) => ({ column: c.id, direction: c.getIsSorted?.() === 'desc' ? 'desc' : 'asc' }));
+            onSortChange(next);
             setMenuOpen(false);
         },
-        [table]
+        [table, onSortChange]
     );
 
     const handleMoveSort = useCallback(

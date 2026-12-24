@@ -154,6 +154,38 @@ final readonly class FilterApplier
             return;
         }
 
+        // date_range: apply from/to bounds on the column. Handle before the
+        // generic array/scalar branches so a JSON-encoded or associative range
+        // value is not misinterpreted as a whereIn or equality constraint.
+        if ($column->filterType === 'date-range') {
+            $range = $value;
+            if (is_string($range)) {
+                $decoded = json_decode($range, true);
+                $range = is_array($decoded) ? $decoded : [];
+            }
+            if (is_array($range) && isset($range['from'], $range['to'])) {
+                $from = $range['from'];
+                $to = $range['to'];
+                if ($from !== '' && $from !== null && $to !== '' && $to !== null) {
+                    $query->whereBetween($target, [$from, $to]);
+
+                    return;
+                }
+                if ($from !== '' && $from !== null) {
+                    $query->where($target, '>=', $from);
+
+                    return;
+                }
+                if ($to !== '' && $to !== null) {
+                    $query->where($target, '<=', $to);
+
+                    return;
+                }
+            }
+
+            return;
+        }
+
         // Handle array values - use whereIn for multi-value filtering
         if (is_array($value)) {
             // For select filter type, validate against allowed options

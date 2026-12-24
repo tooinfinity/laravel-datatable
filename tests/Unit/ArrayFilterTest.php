@@ -72,9 +72,22 @@ describe('FilterCollection: Array filter handling', function (): void {
             ->toThrow(InvalidFilterException::class, 'Nested arrays are not allowed');
     });
 
-    it('rejects associative arrays (non-sequential keys)', function (): void {
-        // Simulate filters[status][foo]=bar which creates associative array
-        $request = Request::create('/test?filters[status][foo]=bar');
+    it('allows associative arrays with scalar values (e.g. date-range from/to)', function (): void {
+        // Associative arrays with string keys and scalar values are now allowed
+        // to support date-range filter values like { from, to }.
+        $request = Request::create('/test?filters[created_at][from]=2026-01-01&filters[created_at][to]=2026-01-31');
+        $collection = FilterCollection::fromRequest($request, 'filters', 20, 500);
+
+        expect($collection->count())->toBe(1);
+        expect($collection->get('created_at')->value)->toBe([
+            'from' => '2026-01-01',
+            'to' => '2026-01-31',
+        ]);
+    });
+
+    it('rejects truly nested arrays', function (): void {
+        // Simulate filters[status][0][nested]=value which creates a nested array
+        $request = Request::create('/test?filters[status][0][nested]=value');
 
         expect(fn (): FilterCollection => FilterCollection::fromRequest($request, 'filters', 20, 500))
             ->toThrow(InvalidFilterException::class, 'Nested arrays are not allowed');

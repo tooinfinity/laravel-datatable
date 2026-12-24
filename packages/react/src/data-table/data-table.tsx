@@ -49,6 +49,8 @@ export interface DataTableProps<TData extends RowData> {
     enableRowSelection?: boolean | ((row: Row<DataTableFeatures, TData>) => boolean);
     /** Callback fired when row selection changes. */
     onRowSelectionChange?: (_selection: RowSelectionState) => void;
+    /** Callback fired when a bulk action is triggered from the toolbar. Omit to hide the bulk-actions menu. */
+    onBulkAction?: (_action: string, _rowIds: string[]) => void;
     /** Options forwarded to the Inertia `router.get` call. */
     visitOptions?: DataTableVisitOptions;
     /**
@@ -83,6 +85,7 @@ const DataTableComponent = forwardRef<HTMLTableElement, DataTableProps<Record<st
             onRowClick,
             enableRowSelection,
             onRowSelectionChange,
+            onBulkAction,
             visitOptions,
             url,
             onError,
@@ -157,12 +160,7 @@ const DataTableComponent = forwardRef<HTMLTableElement, DataTableProps<Record<st
                         // duplicate visit.
                     }}
                     rowSelection={rowSelection}
-                    onBulkAction={(_action: string, _rowIds: string[]) => {
-                        // Bulk actions are intentionally a no-op by default;
-                        // consumers implement the action (e.g. a delete visit)
-                        // by passing their own handler through `cells`/`actions`
-                        // or by wrapping this component.
-                    }}
+                    onBulkAction={onBulkAction}
                 >
                     {toolbar}
                 </DataTableToolbar>
