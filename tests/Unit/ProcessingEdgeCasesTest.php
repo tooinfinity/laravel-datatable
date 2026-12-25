@@ -148,6 +148,20 @@ it('applies date-range filter bounds from an associative array value', function 
     expect($timestampQuery->wheres[0]['type'])->toBe('between');
     expect($timestampQuery->wheres[0]['values'])->toBe(['2026-01-01 00:00:00', '2026-01-31 23:59:59']);
 
+    // To only, explicit timestamp bound: not date-only, so compared
+    // inclusively with `<=` rather than advanced to the next day.
+    $timestampToQuery = DB::table('users');
+    $applier->applyFilterToColumn(
+        $timestampToQuery,
+        Column::make('created_at')->filterType('date-range'),
+        'created_at',
+        ['from' => '', 'to' => '2026-01-31 23:59:59'],
+    );
+    expect($timestampToQuery->wheres)->toHaveCount(1);
+    expect($timestampToQuery->wheres[0]['type'])->toBe('Basic');
+    expect($timestampToQuery->wheres[0]['operator'])->toBe('<=');
+    expect($timestampToQuery->wheres[0]['value'])->toBe('2026-01-31 23:59:59');
+
     // Empty bounds: no constraint.
     $emptyQuery = DB::table('users');
     $applier->applyFilterToColumn(
@@ -234,6 +248,15 @@ it('skips the relation-existence constraint for an empty date-range filter on a 
     $jsonQuery = DB::table('users');
     $applier->applyFilter($jsonQuery, $column, '{"from":"","to":""}');
     expect($jsonQuery->wheres ?? [])->toBeEmpty();
+
+    // Malformed JSON cannot be judged empty by this early-exit check, so it
+    // falls through to the real decode in applyFilterToColumn(), which throws
+    // instead of silently producing a successful unfiltered query.
+    expect(fn () => $applier->applyFilter(
+        DB::table('users'),
+        $column,
+        '{"from":"2026-01-01","to":"2026-01-',
+    ))->toThrow(InvalidFilterException::class);
 });
 
 it('rejects malformed configured select option values', function (): void {
