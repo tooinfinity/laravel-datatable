@@ -85,6 +85,63 @@ describe('FilterCollection: Array filter handling', function (): void {
         ]);
     });
 
+    it('rejects associative arrays with non-string keys', function (): void {
+        // Non-sequential keys with a non-string key must be rejected.
+        $filter = Filter::make('status', ['a' => 'active', 0 => 'inactive']);
+        $collection = FilterCollection::make([$filter]);
+
+        expect(fn (): FilterCollection => $collection->sanitizeValues(500, 20))
+            ->toThrow(InvalidFilterException::class, 'Nested arrays are not allowed');
+    });
+
+    it('rejects associative arrays with nested array values', function (): void {
+        $filter = Filter::make('status', ['from' => ['nested' => 'value']]);
+        $collection = FilterCollection::make([$filter]);
+
+        expect(fn (): FilterCollection => $collection->sanitizeValues(500, 20))
+            ->toThrow(InvalidFilterException::class, 'Nested arrays are not allowed');
+    });
+
+    it('rejects associative arrays with object values', function (): void {
+        $filter = Filter::make('status', ['from' => new stdClass]);
+        $collection = FilterCollection::make([$filter]);
+
+        expect(fn (): FilterCollection => $collection->sanitizeValues(500, 20))
+            ->toThrow(InvalidFilterException::class, 'Nested arrays are not allowed');
+    });
+
+    it('rejects associative arrays with resource values', function (): void {
+        $handle = fopen('php://temp', 'r');
+        $filter = Filter::make('status', ['from' => $handle]);
+        $collection = FilterCollection::make([$filter]);
+
+        expect(fn (): FilterCollection => $collection->sanitizeValues(500, 20))
+            ->toThrow(InvalidFilterException::class, 'Filter values must be scalar or null');
+    });
+
+    it('rejects associative arrays exceeding max values', function (): void {
+        $items = [];
+        for ($i = 0; $i < 25; $i++) {
+            $items["key{$i}"] = "value{$i}";
+        }
+        $filter = Filter::make('status', $items);
+        $collection = FilterCollection::make([$filter]);
+
+        expect(fn (): FilterCollection => $collection->sanitizeValues(500, 20))
+            ->toThrow(InvalidFilterException::class, 'exceeds maximum of 20 items');
+    });
+
+    it('truncates associative array string values exceeding max length', function (): void {
+        $longValue = str_repeat('a', 600);
+        $filter = Filter::make('status', ['from' => $longValue, 'to' => '2026-01-31']);
+        $collection = FilterCollection::make([$filter]);
+
+        $sanitized = $collection->sanitizeValues(500, 20);
+
+        expect($sanitized->get('status')->value['from'])->toHaveLength(500);
+        expect($sanitized->get('status')->value['to'])->toBe('2026-01-31');
+    });
+
     it('rejects truly nested arrays', function (): void {
         // Simulate filters[status][0][nested]=value which creates a nested array
         $request = Request::create('/test?filters[status][0][nested]=value');
