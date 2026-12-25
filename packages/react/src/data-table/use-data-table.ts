@@ -915,6 +915,11 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
                     const key = `${KEYS.filters}[${f.column}]`;
                     if (Array.isArray(f.value)) {
                         f.value.forEach((v) => nextQuery.append(`${key}[]`, String(v)));
+                    } else if (typeof f.value === 'object' && f.value !== null) {
+                        // Range values (e.g. { from, to } for date-range
+                        // filters) are serialized as JSON so the backend can
+                        // decode them.
+                        nextQuery.set(key, JSON.stringify(f.value));
                     } else if (f.value !== '' && f.value !== null && f.value !== undefined) {
                         nextQuery.set(key, String(f.value as string));
                     }

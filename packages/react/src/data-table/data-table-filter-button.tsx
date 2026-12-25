@@ -22,16 +22,25 @@ interface DataTableFilterButtonProps<TData extends RowData = Record<string, unkn
     column: Column<DataTableFeatures, TData, unknown>;
     /** Current filter value for this column. */
     filterValue: unknown;
+    /** Current column search value for this column, when the column is searchable. */
+    searchValue?: string;
+    /** Whether the column is searchable (controls whether a column search input is shown). */
+    canSearch?: boolean;
+    /** Fired when the column search value changes. */
+    onColumnSearchChange?: (_column: string, _value: string) => void;
     /** Fired when the user picks a filter value. */
     onFilterChange: (_column: string, _value: unknown) => void;
     /** Fired when the user clears the filter. */
-    onClearFilter: (_column: string) => void;
+    onClearFilter: (_column: string, _clearSearch?: boolean) => void;
 }
 
 /** Renders a `+ {Label}` add-filter button per filterable column. */
 export function DataTableFilterButton<TData extends RowData = Record<string, unknown>>({
     column,
     filterValue,
+    searchValue = '',
+    canSearch = false,
+    onColumnSearchChange = () => {},
     onFilterChange,
     onClearFilter,
 }: DataTableFilterButtonProps<TData>) {
@@ -42,10 +51,26 @@ export function DataTableFilterButton<TData extends RowData = Record<string, unk
     // text input. When options are declared (even with a null filter_type), infer
     // a select filter so the options are actually usable.
     const filterType = meta?.filter_type ?? (filterOptions.length > 0 ? 'select' : 'text');
-    const rangeValue =
-        filterType === 'date-range' && filterValue && typeof filterValue === 'object' && !Array.isArray(filterValue)
-            ? (filterValue as { from: string; to: string })
-            : { from: '', to: '' };
+    let rangeValue: { from: string; to: string } = { from: '', to: '' };
+    if (filterType === 'date-range' && filterValue !== null && filterValue !== undefined) {
+        if (typeof filterValue === 'object' && !Array.isArray(filterValue)) {
+            rangeValue = filterValue as { from: string; to: string };
+        } else if (typeof filterValue === 'string' && filterValue !== '') {
+            // The backend may echo a JSON-encoded range string. Decode it so
+            // both bounds survive a backend response and subsequent edits.
+            try {
+                const decoded = JSON.parse(filterValue);
+                if (decoded && typeof decoded === 'object' && !Array.isArray(decoded)) {
+                    rangeValue = {
+                        from: String(decoded.from ?? ''),
+                        to: String(decoded.to ?? ''),
+                    };
+                }
+            } catch {
+                // Invalid JSON: keep empty defaults.
+            }
+        }
+    }
 
     const [menuOpen, setMenuOpen] = useState<boolean>(false);
 
@@ -87,9 +112,27 @@ export function DataTableFilterButton<TData extends RowData = Record<string, unk
         onFilterChange(column.id, event.target.value);
     };
 
+    // Emit `undefined` when both range bounds are cleared so the filter is
+    // removed instead of retaining an empty `{ from: '', to: '' }` object.
+    const handleFromChange = (value: string) => {
+        const next = { ...rangeValue, from: value };
+        onFilterChange(column.id, next.from === '' && next.to === '' ? undefined : next);
+    };
+
+    const handleToChange = (value: string) => {
+        const next = { ...rangeValue, to: value };
+        onFilterChange(column.id, next.from === '' && next.to === '' ? undefined : next);
+    };
+
     const handleClear = () => {
-        onClearFilter(column.id);
+        // Clear the column search too when the column is searchable and has a
+        // value, so an invisible search constraint is not left behind.
+        onClearFilter(column.id, canSearch && searchValue !== '');
         setMenuOpen(false);
+    };
+
+    const handleColumnSearchChange = (value: string) => {
+        onColumnSearchChange(column.id, value);
     };
 
     const optionSelected = (option: { value: string | number; label: string; icon?: string }): boolean => {
@@ -251,7 +294,7 @@ export function DataTableFilterButton<TData extends RowData = Record<string, unk
                                         aria-label={`From date for ${label} filter`}
                                         value={rangeValue.from}
                                         onChange={(event) => {
-                                            onFilterChange(column.id, { ...rangeValue, from: event.target.value });
+                                            handleFromChange(event.target.value);
                                         }}
                                         className="h-7 text-xs flex-1"
                                     />
@@ -269,12 +312,32 @@ export function DataTableFilterButton<TData extends RowData = Record<string, unk
                                         aria-label={`To date for ${label} filter`}
                                         value={rangeValue.to}
                                         onChange={(event) => {
-                                            onFilterChange(column.id, { ...rangeValue, to: event.target.value });
+                                            handleToChange(event.target.value);
                                         }}
                                         className="h-7 text-xs flex-1"
                                     />
                                 </div>
                             </div>
+                        </div>
+                    )}
+
+                    {canSearch && (
+                        <div className="p-1 space-y-1.5">
+                            <label
+                                className="block text-[11px] font-medium text-muted-foreground"
+                                htmlFor={`toolbar-column-search-${column.id}`}
+                            >
+                                Search {label}
+                            </label>
+                            <Input
+                                id={`toolbar-column-search-${column.id}`}
+                                placeholder={`Search ${label}...`}
+                                value={searchValue}
+                                onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
+                                    handleColumnSearchChange(event.target.value)
+                                }
+                                className="h-7 text-xs"
+                            />
                         </div>
                     )}
 

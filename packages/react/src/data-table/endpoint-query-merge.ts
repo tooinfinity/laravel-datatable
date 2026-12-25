@@ -217,6 +217,10 @@ export function seedEndpointQuery(
             if (!params.has(`${key}[]`)) {
                 f.value.forEach((v) => params.append(`${key}[]`, String(v)));
             }
+        } else if (typeof f.value === 'object' && f.value !== null) {
+            // Range values (e.g. { from, to } for date-range filters) are
+            // serialized as JSON so the backend can decode them.
+            setIfMissing(key, JSON.stringify(f.value));
         } else if (f.value !== '' && f.value !== null && f.value !== undefined) {
             setIfMissing(key, String(f.value as string));
         }

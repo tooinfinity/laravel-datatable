@@ -83,7 +83,8 @@ it('applies date-range filter bounds from an associative array value', function 
     $search = new SearchApplier($registry, $relations);
     $applier = new FilterApplier($registry, $relations, $search);
 
-    // Both bounds: whereBetween.
+    // Both bounds: whereBetween. The end date is normalized to the exclusive
+    // start of the following day so the entire selected end date is covered.
     $query = DB::table('users');
     $applier->applyFilterToColumn(
         $query,
@@ -91,8 +92,11 @@ it('applies date-range filter bounds from an associative array value', function 
         'created_at',
         ['from' => '2026-01-01', 'to' => '2026-01-31'],
     );
-    expect($query->toSql())->toBe('select * from "users" where "created_at" between ? and ?');
-    expect($query->getBindings())->toBe(['2026-01-01', '2026-01-31']);
+    expect($query->wheres)->toHaveCount(1);
+    expect($query->wheres[0]['type'])->toBe('between');
+    expect($query->wheres[0]['column'])->toBe('created_at');
+    expect($query->wheres[0]['values'])->toBe(['2026-01-01', '2026-02-01']);
+    expect($query->getBindings())->toBe(['2026-01-01', '2026-02-01']);
 
     // From only: >= constraint.
     $fromQuery = DB::table('users');
@@ -102,10 +106,15 @@ it('applies date-range filter bounds from an associative array value', function 
         'created_at',
         ['from' => '2026-01-01', 'to' => ''],
     );
-    expect($fromQuery->toSql())->toBe('select * from "users" where "created_at" >= ?');
+    expect($fromQuery->wheres)->toHaveCount(1);
+    expect($fromQuery->wheres[0]['type'])->toBe('Basic');
+    expect($fromQuery->wheres[0]['operator'])->toBe('>=');
+    expect($fromQuery->wheres[0]['column'])->toBe('created_at');
+    expect($fromQuery->wheres[0]['value'])->toBe('2026-01-01');
     expect($fromQuery->getBindings())->toBe(['2026-01-01']);
 
-    // To only: <= constraint.
+    // To only: <= constraint. The end date is normalized to the exclusive
+    // start of the following day.
     $toQuery = DB::table('users');
     $applier->applyFilterToColumn(
         $toQuery,
@@ -113,8 +122,12 @@ it('applies date-range filter bounds from an associative array value', function 
         'created_at',
         ['from' => '', 'to' => '2026-01-31'],
     );
-    expect($toQuery->toSql())->toBe('select * from "users" where "created_at" <= ?');
-    expect($toQuery->getBindings())->toBe(['2026-01-31']);
+    expect($toQuery->wheres)->toHaveCount(1);
+    expect($toQuery->wheres[0]['type'])->toBe('Basic');
+    expect($toQuery->wheres[0]['operator'])->toBe('<=');
+    expect($toQuery->wheres[0]['column'])->toBe('created_at');
+    expect($toQuery->wheres[0]['value'])->toBe('2026-02-01');
+    expect($toQuery->getBindings())->toBe(['2026-02-01']);
 
     // Empty bounds: no constraint.
     $emptyQuery = DB::table('users');
@@ -140,8 +153,11 @@ it('applies date-range filter bounds from a JSON-encoded string value', function
         'created_at',
         '{"from":"2026-01-01","to":"2026-01-31"}',
     );
-    expect($query->toSql())->toBe('select * from "users" where "created_at" between ? and ?');
-    expect($query->getBindings())->toBe(['2026-01-01', '2026-01-31']);
+    expect($query->wheres)->toHaveCount(1);
+    expect($query->wheres[0]['type'])->toBe('between');
+    expect($query->wheres[0]['column'])->toBe('created_at');
+    expect($query->wheres[0]['values'])->toBe(['2026-01-01', '2026-02-01']);
+    expect($query->getBindings())->toBe(['2026-01-01', '2026-02-01']);
 });
 
 it('rejects malformed configured select option values', function (): void {

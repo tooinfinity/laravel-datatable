@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace TooInfinity\LaravelDataTable\Processing\Applicators;
 
 use Closure;
+use DateTimeImmutable;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -63,6 +64,21 @@ final readonly class FilterApplier
         // constraint for an empty selection.
         if ($column->filterType === 'multi_select' && $value === []) {
             return;
+        }
+
+        // date_range: an empty range adds no constraint. Handle before
+        // relation dispatch so relation-backed columns do not still emit a
+        // has() existence constraint for an empty range (the empty
+        // multi_select path does the same).
+        if ($column->filterType === 'date-range') {
+            $range = $value;
+            if (is_string($range)) {
+                $decoded = json_decode($range, true);
+                $range = is_array($decoded) ? $decoded : [];
+            }
+            if (is_array($range) && isset($range['from'], $range['to']) && $range['from'] === '' && $range['to'] === '') {
+                return;
+            }
         }
 
         if ($column->relation !== null) {
@@ -161,30 +177,49 @@ final readonly class FilterApplier
             $range = $value;
             if (is_string($range)) {
                 $decoded = json_decode($range, true);
+                if ($decoded === null && json_last_error() !== JSON_ERROR_NONE) {
+                    // A truncated or otherwise invalid JSON range cannot be
+                    // decoded. Do not convert transport truncation into a
+                    // successful unfiltered query.
+                    throw InvalidFilterException::invalidValue($column->name, 'Invalid date-range filter value')->forRequest();
+                }
                 $range = is_array($decoded) ? $decoded : [];
             }
-            if (is_array($range) && isset($range['from'], $range['to'])) {
-                $from = $range['from'];
-                $to = $range['to'];
+            // Read each bound independently so a lone `from` or `to` (or a
+            // null opposite bound) is still applied.
+            $from = is_array($range) && isset($range['from']) && is_string($range['from']) ? $range['from'] : '';
+            $to = is_array($range) && isset($range['to']) && is_string($range['to']) ? $range['to'] : '';
 
-                if (is_string($from) && $from !== '' && is_string($to) && $to !== '') {
-                    $query->whereBetween($target, [$from, $to]);
-
-                    return;
-                }
-
-                if (is_string($from) && $from !== '') {
-                    $query->where($target, '>=', $from);
-
-                    return;
-                }
-
-                if (is_string($to) && $to !== '') {
-                    $query->where($target, '<=', $to);
-
-                    return;
-                }
+            if ($from === '' && $to === '') {
+                // An empty range adds no constraint.
+                return;
             }
+
+            // Date-only upper bounds (e.g. type="date" input) are inclusive of
+            // the selected day only up to midnight. Normalize to the exclusive
+            // start of the following day so the entire selected end date is
+            // covered; keep the lower bound inclusive.
+            $normalizedTo = $to;
+            if ($to !== '' && str_contains($to, 'T') === false && str_contains($to, ' ') === false) {
+                $normalizedTo = (new DateTimeImmutable($to))->modify('+1 day')->format('Y-m-d');
+            }
+
+            if ($from !== '' && $to !== '') {
+                $query->whereBetween($target, [$from, $normalizedTo]);
+
+                return;
+            }
+
+            if ($from !== '') {
+                $query->where($target, '>=', $from);
+
+                return;
+            }
+
+            // Only the `to` bound can be non-empty here: the empty-range case
+            // returned above, and the both-bounds and from-only cases
+            // returned above.
+            $query->where($target, '<=', $normalizedTo);
 
             return;
         }

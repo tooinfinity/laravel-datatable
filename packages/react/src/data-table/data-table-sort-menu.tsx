@@ -98,25 +98,50 @@ export function DataTableSortMenu<TData extends RowData = Record<string, unknown
         [table, onSortChange]
     );
 
-    const handleToggleSort = useCallback(
+    const handleRemoveSort = useCallback(
         (columnId: string) => {
-            const column = table.getColumn(columnId);
-            column?.toggleSorting?.();
-            // Notify the sort change for every toggle/remove so consumers can
-            // react to the updated sort list (not just reorders via apply).
-            const next: Array<{ column: string; direction: 'asc' | 'desc' }> = table
+            const next: SortingState = table
                 .getAllLeafColumns()
-                .filter((c) => c.getIsSorted?.() !== false)
+                .filter((c) => c.getIsSorted?.() !== false && c.id !== columnId)
                 .sort((a, b) => {
                     const aIndex = a.getSortIndex?.() ?? Number.MAX_SAFE_INTEGER;
                     const bIndex = b.getSortIndex?.() ?? Number.MAX_SAFE_INTEGER;
                     return aIndex - bIndex;
                 })
-                .map((c) => ({ column: c.id, direction: c.getIsSorted?.() === 'desc' ? 'desc' : 'asc' }));
-            onSortChange(next);
+                .map((c) => ({ id: c.id, desc: c.getIsSorted?.() === 'desc' }));
+            table.setSorting?.(next);
+            onSortChange(
+                next.map((s) => ({ column: s.id, direction: s.desc ? 'desc' : 'asc' }))
+            );
             setMenuOpen(false);
         },
         [table, onSortChange]
+    );
+
+    const handleAddSort = useCallback(
+        (columnId: string) => {
+            if (activeSorts.length >= maxSorts) {
+                return;
+            }
+            const next: SortingState = [
+                ...table
+                    .getAllLeafColumns()
+                    .filter((c) => c.getIsSorted?.() !== false)
+                    .sort((a, b) => {
+                        const aIndex = a.getSortIndex?.() ?? Number.MAX_SAFE_INTEGER;
+                        const bIndex = b.getSortIndex?.() ?? Number.MAX_SAFE_INTEGER;
+                        return aIndex - bIndex;
+                    })
+                    .map((c) => ({ id: c.id, desc: c.getIsSorted?.() === 'desc' })),
+                { id: columnId, desc: false },
+            ];
+            table.setSorting?.(next);
+            onSortChange(
+                next.map((s) => ({ column: s.id, direction: s.desc ? 'desc' : 'asc' }))
+            );
+            setMenuOpen(false);
+        },
+        [table, onSortChange, activeSorts, maxSorts]
     );
 
     const handleMoveSort = useCallback(
@@ -190,7 +215,7 @@ export function DataTableSortMenu<TData extends RowData = Record<string, unknown
                                             variant="ghost"
                                             size="sm"
                                             className="h-6 w-6 p-0 text-xs"
-                                            onClick={() => handleToggleSort(entry.column)}
+                                            onClick={() => handleRemoveSort(entry.column)}
                                             aria-label={`Remove ${entry.label} sort`}
                                         >
                                             ×
@@ -233,7 +258,7 @@ export function DataTableSortMenu<TData extends RowData = Record<string, unknown
                             {availableColumns.map((col) => (
                                 <DropdownMenuItem
                                     key={col.id}
-                                    onClick={() => handleToggleSort(col.id)}
+                                    onClick={() => handleAddSort(col.id)}
                                     className="text-xs cursor-pointer hover:bg-accent rounded-sm px-2 py-1"
                                 >
                                     {col.label}

@@ -112,6 +112,7 @@ const DataTableComponent = forwardRef<HTMLTableElement, DataTableProps<Record<st
             handleSearchChange,
             handleFilterChange,
             handleClearColumnFilter,
+            handleColumnSearchChange,
             state,
             perPageOptions,
             isLoading,
@@ -137,10 +138,10 @@ const DataTableComponent = forwardRef<HTMLTableElement, DataTableProps<Record<st
             table.getAllLeafColumns().filter((column) => column.getIsVisible()).length
         );
 
-        // Row selection is client-only and cleared on page/filter/sort change
-        // by the hook; it is only read here for the selection count and bulk
-        // actions slot.
-        const selectedCount = table.getSelectedRowModel().rows.length;
+        // Row selection is cross-page and retained by the hook (see
+        // `useDataTable`); count every selected row so the toolbar and footer
+        // describe the same selection.
+        const selectedCount = Object.values(rowSelection).filter((selected) => selected === true).length;
 
         return (
             <div className="space-y-4">
@@ -149,8 +150,10 @@ const DataTableComponent = forwardRef<HTMLTableElement, DataTableProps<Record<st
                     search={state.search}
                     onSearchChange={handleSearchChange}
                     filters={state.filters}
+                    columnSearches={state.searches}
                     onFilterChange={handleFilterChange}
                     onClearFilter={handleClearColumnFilter}
+                    onColumnSearchChange={handleColumnSearchChange}
                     maxSorts={maxSorts}
                     onSortChange={() => {
                         // Sort changes are applied through `table.setSorting`

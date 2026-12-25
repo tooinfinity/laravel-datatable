@@ -31,10 +31,14 @@ export interface DataTableToolbarProps<TData extends RowData = Record<string, un
     onSearchChange: (_value: string) => void;
     /** Active per-column filters keyed by column id. */
     filters?: Record<string, unknown>;
+    /** Current per-column searches keyed by column id. */
+    columnSearches?: Record<string, string>;
     /** Fired when a per-column filter value changes. */
     onFilterChange?: (_column: string, _value: unknown) => void;
     /** Fired when a per-column filter is cleared. */
-    onClearFilter?: (_column: string) => void;
+    onClearFilter?: (_column: string, _clearSearch?: boolean) => void;
+    /** Fired when a per-column search value changes. */
+    onColumnSearchChange?: (_column: string, _value: string) => void;
     /** Maximum number of concurrent sorts (from server config, for the Sort badge). */
     maxSorts?: number;
     /** Fired when the effective sort list changes (column + direction). */
@@ -62,8 +66,10 @@ export function DataTableToolbar<TData extends RowData = Record<string, unknown>
     search,
     onSearchChange,
     filters = {},
+    columnSearches = {},
     onFilterChange = () => {},
     onClearFilter = () => {},
+    onColumnSearchChange = () => {},
     maxSorts = 10,
     onSortChange = () => {},
     rowSelection = {},
@@ -81,6 +87,23 @@ export function DataTableToolbar<TData extends RowData = Record<string, unknown>
         );
     }, [table]);
 
+    const searchableColumns = useMemo<Column<DataTableFeatures, TData, unknown>[]>(() => {
+        if (!table) {
+            return [];
+        }
+        return table.getAllLeafColumns().filter(
+            (column: Column<DataTableFeatures, TData, unknown>) =>
+                (column.columnDef.meta as DataTableColumnMeta | undefined)?.searchable === true
+        );
+    }, [table]);
+
+    const filterableColumnIds = new Set(filterableColumns.map((column) => column.id));
+    // Searchable columns that are not filterable have no filter button, so they
+    // still need a visible column-search control and a way to clear it.
+    const searchableOnlyColumns = searchableColumns.filter(
+        (column) => !filterableColumnIds.has(column.id)
+    );
+
     const hasSelection = Object.values(rowSelection).some((selected) => selected === true);
 
     return (
@@ -92,15 +115,58 @@ export function DataTableToolbar<TData extends RowData = Record<string, unknown>
                     placeholder="Search titles..."
                     ariaLabel="Search titles"
                 />
-                {filterableColumns.map((column) => (
-                    <DataTableFilterButton
-                        key={column.id}
-                        column={column}
-                        filterValue={filters[column.id]}
-                        onFilterChange={onFilterChange}
-                        onClearFilter={onClearFilter}
-                    />
-                ))}
+                {filterableColumns.map((column) => {
+                    const meta = column.columnDef.meta as DataTableColumnMeta | undefined;
+                    return (
+                        <DataTableFilterButton
+                            key={column.id}
+                            column={column}
+                            filterValue={filters[column.id]}
+                            searchValue={columnSearches[column.id] ?? ''}
+                            canSearch={meta?.searchable === true}
+                            onColumnSearchChange={onColumnSearchChange}
+                            onFilterChange={onFilterChange}
+                            onClearFilter={onClearFilter}
+                        />
+                    );
+                })}
+                {searchableOnlyColumns.map((column) => {
+                    const label =
+                        typeof column.columnDef.header === 'string'
+                            ? (column.columnDef.header as string)
+                            : column.id;
+                    const value = columnSearches[column.id] ?? '';
+                    return (
+                        <div key={column.id} className="flex items-center gap-1.5">
+                            <label
+                                className="block text-[11px] font-medium text-muted-foreground"
+                                htmlFor={`toolbar-column-search-${column.id}`}
+                            >
+                                Search {label}
+                            </label>
+                            <Input
+                                id={`toolbar-column-search-${column.id}`}
+                                placeholder={`Search ${label}...`}
+                                value={value}
+                                onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
+                                    onColumnSearchChange(column.id, event.target.value)
+                                }
+                                className="h-7 text-xs w-32"
+                            />
+                            {value !== '' && (
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => onColumnSearchChange(column.id, '')}
+                                    className="h-6 w-6 p-0 text-xs"
+                                    aria-label={`Clear ${label} search`}
+                                >
+                                    ×
+                                </Button>
+                            )}
+                        </div>
+                    );
+                })}
                 {children}
                 {hasSelection && onBulkAction && (
                     <DataTableBulkActions
