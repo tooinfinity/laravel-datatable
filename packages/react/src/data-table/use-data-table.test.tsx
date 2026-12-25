@@ -1115,6 +1115,38 @@ describe('useDataTable', () => {
         );
     });
 
+    it('keeps a cleared bracket-encoded date-range filter fully cleared across pagination visits to the same endpoint', () => {
+        const initialData = createMockData();
+
+        let capturedResult: ReturnType<typeof useDataTable> | null = null;
+        const TestWrapper = () => {
+            const result = useDataTable({
+                data: initialData,
+                url: '/users?filters%5Bcreated_at%5D%5Bfrom%5D=2026-01-01&filters%5Bcreated_at%5D%5Bto%5D=2026-01-31',
+            });
+            capturedResult = result;
+            return null;
+        };
+        render(<TestWrapper />);
+
+        act(() => capturedResult!.handleFilterChange('created_at', ''));
+        vi.advanceTimersByTime(300);
+
+        expect(router.visit).toHaveBeenLastCalledWith(
+            expect.not.stringMatching(/filters(%5B|\[)created_at/),
+            expect.any(Object)
+        );
+
+        act(() => capturedResult!.handlePageChange(2));
+
+        // The bracket-encoded `from`/`to` bounds must not be re-seeded from
+        // the configured endpoint's own query string on a later visit.
+        expect(router.visit).toHaveBeenLastCalledWith(
+            expect.not.stringMatching(/filters(%5B|\[)created_at/),
+            expect.objectContaining({ only: ['data'] })
+        );
+    });
+
     it('handles per page change and triggers Inertia visit with correct URL', () => {
         const initialData = createMockData();
 

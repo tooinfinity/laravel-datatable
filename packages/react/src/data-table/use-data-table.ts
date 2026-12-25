@@ -488,15 +488,25 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
                     // An explicit clear must also remove the value from the
                     // configured endpoint baseline so a later visit cannot
                     // seed it back after the browser URL has been updated.
-                    endpointBaseQueryRef.current?.delete(key);
-                    endpointBaseQueryRef.current?.delete(`${key}[]`);
+                    // Delete every key equal to this one or bracket-prefixed
+                    // by it (`key[]` for a multi-value filter, `key[from]`/
+                    // `key[to]` for a bracket-encoded range), not just the
+                    // fixed `key`/`key[]` forms, so a cleared range filter
+                    // does not leave a bound behind to be re-seeded later.
+                    const baseQuery = endpointBaseQueryRef.current;
+                    Array.from(baseQuery?.keys() ?? [])
+                        .filter((existingKey) => existingKey === key || existingKey.startsWith(`${key}[`))
+                        .forEach((existingKey) => baseQuery?.delete(existingKey));
                 }
 
-                // Remove any leftover scalar or array form of this key so
-                // multi-value filters (`filters[col][]=a&filters[col][]=b`) are
+                // Remove any leftover scalar, array, or bracket-encoded form
+                // of this key so multi-value filters
+                // (`filters[col][]=a&filters[col][]=b`) and bracket-encoded
+                // ranges (`filters[col][from]=...&filters[col][to]=...`) are
                 // written correctly and can be fully cleared.
-                currentParams.delete(key);
-                currentParams.delete(`${key}[]`);
+                Array.from(currentParams.keys())
+                    .filter((existingKey) => existingKey === key || existingKey.startsWith(`${key}[`))
+                    .forEach((existingKey) => currentParams.delete(existingKey));
 
                 if (Array.isArray(value)) {
                     value.forEach((item) => currentParams.append(`${key}[]`, String(item as string)));
