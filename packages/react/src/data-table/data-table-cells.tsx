@@ -24,13 +24,17 @@ export function statusCell<TData extends RowData>(
         return displayValue(value);
     }
 
+    // This renderer runs once per row, so the common icon-less case renders a
+    // plain text node instead of the flex wrapper + label span.
+    if (!option.icon) {
+        return option.label;
+    }
+
     return (
         <span className="flex items-center gap-1.5 text-xs">
-            {option.icon && (
-                <span className="shrink-0" aria-hidden="true">
-                    {renderIcon(option.icon)}
-                </span>
-            )}
+            <span className="shrink-0" aria-hidden="true">
+                {renderIcon(option.icon)}
+            </span>
             <span>{option.label}</span>
         </span>
     );
@@ -61,34 +65,36 @@ export function titleCell<TData extends RowData>(
     );
 }
 
+// Built once at module load: React elements are immutable, so every cell can
+// reuse them instead of recreating all four SVG trees per row.
+const STATUS_ICONS: Record<string, React.ReactNode> = {
+    'circle-slash': (
+        <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" />
+            <path d="m4.93 4.93 14.14 14.14" />
+        </svg>
+    ),
+    'circle-check': (
+        <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" />
+            <polyline points="20 6 9 17 4 12" />
+        </svg>
+    ),
+    'arrow-down': (
+        <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <polyline points="6 9 12 15 18 9" />
+        </svg>
+    ),
+    'arrow-up': (
+        <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <polyline points="18 15 12 9 6 15" />
+        </svg>
+    ),
+};
+
 /** Renders a small inline icon for a named icon key, with a text fallback. */
 function renderIcon(name: string): React.ReactNode {
-    const icons: Record<string, React.ReactNode> = {
-        'circle-slash': (
-            <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <circle cx="12" cy="12" r="10" />
-                <path d="m4.93 4.93 14.14 14.14" />
-            </svg>
-        ),
-        'circle-check': (
-            <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <circle cx="12" cy="12" r="10" />
-                <polyline points="20 6 9 17 4 12" />
-            </svg>
-        ),
-        'arrow-down': (
-            <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <polyline points="6 9 12 15 18 9" />
-            </svg>
-        ),
-        'arrow-up': (
-            <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <polyline points="18 15 12 9 6 15" />
-            </svg>
-        ),
-    };
-
-    return icons[name] ?? <span className="text-xs" aria-hidden="true">{name}</span>;
+    return STATUS_ICONS[name] ?? <span className="text-xs" aria-hidden="true">{name}</span>;
 }
 
 /**
