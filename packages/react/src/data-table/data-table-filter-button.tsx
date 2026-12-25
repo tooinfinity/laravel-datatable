@@ -34,6 +34,24 @@ interface DataTableFilterButtonProps<TData extends RowData = Record<string, unkn
     onClearFilter: (_column: string, _clearSearch?: boolean) => void;
 }
 
+/**
+ * Safely converts an unknown date-range bound to a string, treating anything
+ * that isn't already a string or number (including `null`/`undefined`) as
+ * missing. Avoids relying on `Object`'s default stringification for
+ * non-primitive values.
+ */
+function toBoundString(value: unknown): string {
+    if (typeof value === 'string') {
+        return value;
+    }
+
+    if (typeof value === 'number') {
+        return String(value);
+    }
+
+    return '';
+}
+
 /** Renders a `+ {Label}` add-filter button per filterable column. */
 export function DataTableFilterButton<TData extends RowData = Record<string, unknown>>({
     column,
@@ -58,8 +76,8 @@ export function DataTableFilterButton<TData extends RowData = Record<string, unk
             // clearing the last populated bound is recognized as fully empty.
             const range = filterValue as { from?: unknown; to?: unknown };
             rangeValue = {
-                from: String(range.from ?? ''),
-                to: String(range.to ?? ''),
+                from: toBoundString(range.from),
+                to: toBoundString(range.to),
             };
         } else if (typeof filterValue === 'string' && filterValue !== '') {
             // The backend may echo a JSON-encoded range string. Decode it so
@@ -68,8 +86,8 @@ export function DataTableFilterButton<TData extends RowData = Record<string, unk
                 const decoded = JSON.parse(filterValue);
                 if (decoded && typeof decoded === 'object' && !Array.isArray(decoded)) {
                     rangeValue = {
-                        from: String(decoded.from ?? ''),
-                        to: String(decoded.to ?? ''),
+                        from: toBoundString(decoded.from),
+                        to: toBoundString(decoded.to),
                     };
                 }
             } catch {
