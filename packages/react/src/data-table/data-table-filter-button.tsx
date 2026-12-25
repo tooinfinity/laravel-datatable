@@ -54,7 +54,13 @@ export function DataTableFilterButton<TData extends RowData = Record<string, unk
     let rangeValue: { from: string; to: string } = { from: '', to: '' };
     if (filterType === 'date-range' && filterValue !== null && filterValue !== undefined) {
         if (typeof filterValue === 'object' && !Array.isArray(filterValue)) {
-            rangeValue = filterValue as { from: string; to: string };
+            // Normalize a missing bound to '' (like the JSON branch below) so
+            // clearing the last populated bound is recognized as fully empty.
+            const range = filterValue as { from?: unknown; to?: unknown };
+            rangeValue = {
+                from: String(range.from ?? ''),
+                to: String(range.to ?? ''),
+            };
         } else if (typeof filterValue === 'string' && filterValue !== '') {
             // The backend may echo a JSON-encoded range string. Decode it so
             // both bounds survive a backend response and subsequent edits.
