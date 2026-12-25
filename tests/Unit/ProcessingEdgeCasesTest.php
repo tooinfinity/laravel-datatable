@@ -248,13 +248,22 @@ it('skips the relation-existence constraint for an empty date-range filter on a 
     $jsonQuery = DB::table('users');
     $applier->applyFilter($jsonQuery, $column, '{"from":"","to":""}');
     expect($jsonQuery->wheres ?? [])->toBeEmpty();
+});
 
-    // Malformed JSON cannot be judged empty by this early-exit check, so it
-    // falls through to the real decode in applyFilterToColumn(), which throws
-    // instead of silently producing a successful unfiltered query.
+it('does not treat malformed JSON as an empty date-range filter in the applyFilter early-exit guard', function (): void {
+    $registry = new ColumnRegistry([]);
+    $relations = new RelationResolver;
+    $search = new SearchApplier($registry, $relations);
+    $applier = new FilterApplier($registry, $relations, $search);
+
+    // Malformed JSON cannot be judged empty by applyFilter()'s early-exit
+    // guard, so it falls through to the real decode in applyFilterToColumn(),
+    // which throws instead of silently producing a successful unfiltered
+    // query. Uses a non-relation column so the assertion isolates the guard
+    // itself from relation dispatch.
     expect(fn () => $applier->applyFilter(
         DB::table('users'),
-        $column,
+        Column::make('created_at')->filterType('date-range'),
         '{"from":"2026-01-01","to":"2026-01-',
     ))->toThrow(InvalidFilterException::class);
 });
