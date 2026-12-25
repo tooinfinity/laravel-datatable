@@ -166,17 +166,20 @@ final readonly class FilterApplier
             if (is_array($range) && isset($range['from'], $range['to'])) {
                 $from = $range['from'];
                 $to = $range['to'];
-                if ($from !== '' && $from !== null && $to !== '' && $to !== null) {
+
+                if (is_string($from) && $from !== '' && is_string($to) && $to !== '') {
                     $query->whereBetween($target, [$from, $to]);
 
                     return;
                 }
-                if ($from !== '' && $from !== null) {
+
+                if (is_string($from) && $from !== '') {
                     $query->where($target, '>=', $from);
 
                     return;
                 }
-                if ($to !== '' && $to !== null) {
+
+                if (is_string($to) && $to !== '') {
                     $query->where($target, '<=', $to);
 
                     return;
