@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 // useLayoutEffect in the browser to apply generation changes before paint;
 // falls back to useEffect during server-side rendering to avoid SSR warnings.
@@ -30,6 +30,7 @@ import type {
 } from './types';
 import { dataTableFeatures, type DataTableFeatures } from './table-features';
 import { defaultCellFormatter } from './cell-formatters';
+import { statusCell, titleCell } from './data-table-cells';
 import {
     DEFAULT_QUERY_KEYS,
     getPendingEndpointDataProps,
@@ -49,6 +50,9 @@ type StateUpdater<T> = T | ((_old: T) => T);
 
 /** Id of the client side column that renders the row actions. */
 export const DATA_TABLE_ACTIONS_COLUMN_ID = '__actions';
+
+/** Id of the client side column that renders the row selection checkboxes. */
+export const DATA_TABLE_SELECTION_COLUMN_ID = '__selection';
 
 /**
  * Reads the current Inertia page props without requiring an Inertia context.
@@ -130,6 +134,7 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
 
     const debounceMs = initialData.config?.debounce ?? 300;
     const perPageOptions = initialData.config?.per_page_options ?? [10, 25, 50, 100];
+    const maxSorts = initialData.config?.max_sorts ?? 10;
     const KEYS: QueryKeys = useMemo<QueryKeys>(() => {
         const keys = {
             ...DEFAULT_QUERY_KEYS,
@@ -183,7 +188,15 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
 
         const serverColumns = initialData.columns.map((col: DataTableColumn<TData>) => {
             const override = overrides.get(col.name);
-            const renderer = cells?.[col.name] ?? col.cell ?? defaultCellFormatter;
+            const meta = col as unknown as { filter_options?: Array<{ value: unknown; label: string; icon?: string }> };
+            const renderer =
+                cells?.[col.name] ??
+                col.cell ??
+                (col.name === 'title'
+                    ? titleCell
+                    : meta.filter_options?.length
+                        ? statusCell
+                        : defaultCellFormatter);
 
             const base = columnHelper.accessor(
                 (row: TData) => row[col.name as keyof TData] as unknown,
@@ -243,28 +256,65 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
                 }) as ColumnDef<DataTableFeatures, TData, unknown>
             );
 
-        if (!actions) {
-            return [...serverColumns, ...clientColumns];
+        const allColumns: ColumnDef<DataTableFeatures, TData, unknown>[] = [];
+
+        // Selection column renders the per-row checkbox and the header
+        // select-all checkbox. It is client-only and excluded from visibility
+        // toggling and filtering.
+        if (enableRowSelection) {
+            const selectionColumn: ColumnDef<DataTableFeatures, TData, unknown> = {
+                id: DATA_TABLE_SELECTION_COLUMN_ID,
+                header: ({ table }) => {
+                    const canSelectAny = table.getRowModel().rows.some((row) => row.getCanSelect?.());
+                    return React.createElement('input', {
+                        type: 'checkbox',
+                        checked: table.getIsAllPageRowsSelected(),
+                        onChange: table.getToggleAllPageRowsSelectedHandler(),
+                        disabled: !canSelectAny,
+                        'aria-label': 'Select all rows on this page',
+                    });
+                },
+                cell: ({ row }) =>
+                    React.createElement('input', {
+                        type: 'checkbox',
+                        checked: row.getIsSelected(),
+                        onChange: row.getToggleSelectedHandler(),
+                        disabled: !row.getCanSelect?.(),
+                        'aria-label': `Select row ${row.index}`,
+                    }),
+                enableSorting: false,
+                enableGlobalFilter: false,
+                enableColumnFilter: false,
+                meta: {
+                    client_only: true,
+                },
+            };
+            allColumns.push(selectionColumn);
         }
 
-        const actionsColumn: ColumnDef<DataTableFeatures, TData, unknown> = {
-            id: DATA_TABLE_ACTIONS_COLUMN_ID,
-            header: () => null,
-            cell: (info) =>
-                actions({
-                    row: info.row.original,
-                    rowIndex: info.row.index,
-                }),
-            enableSorting: false,
-            enableGlobalFilter: false,
-            enableColumnFilter: false,
-            meta: {
-                client_only: true,
-            },
-        };
+        allColumns.push(...serverColumns, ...clientColumns);
 
-        return [...serverColumns, ...clientColumns, actionsColumn];
-    }, [initialData.columns, columnHelper, columnOverrides, cells, actions]);
+        if (actions) {
+            const actionsColumn: ColumnDef<DataTableFeatures, TData, unknown> = {
+                id: DATA_TABLE_ACTIONS_COLUMN_ID,
+                header: () => null,
+                cell: (info) =>
+                    actions({
+                        row: info.row.original,
+                        rowIndex: info.row.index,
+                    }),
+                enableSorting: false,
+                enableGlobalFilter: false,
+                enableColumnFilter: false,
+                meta: {
+                    client_only: true,
+                },
+            };
+            allColumns.push(actionsColumn);
+        }
+
+        return allColumns;
+    }, [initialData.columns, columnHelper, columnOverrides, cells, actions, enableRowSelection]);
 
     const [sorting, setSorting] = useState<SortingState>(
         state.sort.map((s) => ({ id: s.column, desc: s.direction === 'desc' }))
@@ -438,18 +488,32 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
                     // An explicit clear must also remove the value from the
                     // configured endpoint baseline so a later visit cannot
                     // seed it back after the browser URL has been updated.
-                    endpointBaseQueryRef.current?.delete(key);
-                    endpointBaseQueryRef.current?.delete(`${key}[]`);
+                    // Delete every key equal to this one or bracket-prefixed
+                    // by it (`key[]` for a multi-value filter, `key[from]`/
+                    // `key[to]` for a bracket-encoded range), not just the
+                    // fixed `key`/`key[]` forms, so a cleared range filter
+                    // does not leave a bound behind to be re-seeded later.
+                    const baseQuery = endpointBaseQueryRef.current;
+                    Array.from(baseQuery?.keys() ?? [])
+                        .filter((existingKey) => existingKey === key || existingKey.startsWith(`${key}[`))
+                        .forEach((existingKey) => baseQuery?.delete(existingKey));
                 }
 
-                // Remove any leftover scalar or array form of this key so
-                // multi-value filters (`filters[col][]=a&filters[col][]=b`) are
+                // Remove any leftover scalar, array, or bracket-encoded form
+                // of this key so multi-value filters
+                // (`filters[col][]=a&filters[col][]=b`) and bracket-encoded
+                // ranges (`filters[col][from]=...&filters[col][to]=...`) are
                 // written correctly and can be fully cleared.
-                currentParams.delete(key);
-                currentParams.delete(`${key}[]`);
+                Array.from(currentParams.keys())
+                    .filter((existingKey) => existingKey === key || existingKey.startsWith(`${key}[`))
+                    .forEach((existingKey) => currentParams.delete(existingKey));
 
                 if (Array.isArray(value)) {
                     value.forEach((item) => currentParams.append(`${key}[]`, String(item as string)));
+                } else if (typeof value === 'object' && value !== null) {
+                    // Range values (e.g. { from, to } for date-range filters) are
+                    // serialized as JSON so the backend can decode them.
+                    currentParams.set(key, JSON.stringify(value));
                 } else if (value !== '' && value !== null && value !== undefined) {
                     currentParams.set(key, String(value as string));
                 }
@@ -861,6 +925,11 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
                     const key = `${KEYS.filters}[${f.column}]`;
                     if (Array.isArray(f.value)) {
                         f.value.forEach((v) => nextQuery.append(`${key}[]`, String(v)));
+                    } else if (typeof f.value === 'object' && f.value !== null) {
+                        // Range values (e.g. { from, to } for date-range
+                        // filters) are serialized as JSON so the backend can
+                        // decode them.
+                        nextQuery.set(key, JSON.stringify(f.value));
                     } else if (f.value !== '' && f.value !== null && f.value !== undefined) {
                         nextQuery.set(key, String(f.value as string));
                     }
@@ -1049,6 +1118,7 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
         rowSelection,
         setRowSelection,
         perPageOptions,
+        maxSorts,
         columnSearches,
         isLoading,
         error,

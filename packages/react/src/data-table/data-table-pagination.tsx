@@ -50,11 +50,15 @@ export function DataTablePagination({
     return (
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 px-2 py-4">
             <div className="text-sm text-muted-foreground order-2 sm:order-1" role="status" aria-live="polite">
-                {typeof selectedCount === 'number' && selectedCount > 0 ? (
-                    <span>
-                        <span className="font-medium text-foreground">{selectedCount}</span> of{' '}
-                        <span className="font-medium text-foreground">{totalItems}</span> row(s) selected.
-                    </span>
+                {typeof selectedCount === 'number' ? (
+                    selectedCount > 0 ? (
+                        <span>
+                            <span className="font-medium text-foreground">{selectedCount}</span> of{' '}
+                            <span className="font-medium text-foreground">{totalItems}</span> row(s) selected.
+                        </span>
+                    ) : (
+                        <span className="font-medium text-foreground">0 rows selected.</span>
+                    )
                 ) : (
                     <span>
                         Showing <span className="font-medium text-foreground">{from ?? 0}</span> to{' '}

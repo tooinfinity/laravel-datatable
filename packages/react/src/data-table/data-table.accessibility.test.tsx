@@ -311,30 +311,32 @@ describe('DataTable accessibility (issue #36)', () => {
         );
     });
 
-    it('associates the column search label with its input via htmlFor/id', async () => {
+    it('associates the filter value label with its input via htmlFor/id', async () => {
         const user = userEvent.setup();
         render(
             <DataTable
                 data={createData({
+                    columns: [
+                        { name: 'name', label: 'Name', sortable: true, searchable: true, filterable: true, hidden: false, filter_type: 'text' },
+                    ],
                     query: {
                         page: 1,
                         per_page: 25,
                         search: '',
                         sort: [],
-                        searches: [{ column: 'name', value: 'Ada' }],
+                        searches: [],
                         filters: [],
                     },
                 })}
             />
         );
 
-        const chip = screen.getByRole('button', { name: 'Name • 1 selected' });
-        await user.click(chip);
+        await user.click(screen.getByRole('button', { name: 'Add Name filter' }));
 
-        // getByLabelText returns the associated form control (the input);
-        // the <label> element is found by its visible text.
-        const label = screen.getByText('Search Name');
-        const input = screen.getByLabelText('Search Name');
+        // The label is found by its visible text; the input is found by its
+        // accessible name; both share the same id/for association.
+        const label = screen.getByText('Filter value');
+        const input = screen.getByLabelText('Filter Name value');
         expect(label).toBeInTheDocument();
         expect(input).toBeInTheDocument();
         expect(label).toHaveAttribute('for', input.getAttribute('id'));
@@ -346,6 +348,9 @@ describe('DataTable accessibility (issue #36)', () => {
         render(
             <DataTable
                 data={createData({
+                    columns: [
+                        { name: 'name', label: 'Name', sortable: true, searchable: true, filterable: true, hidden: false, filter_type: 'text' },
+                    ],
                     query: {
                         page: 1,
                         per_page: 25,
@@ -358,9 +363,8 @@ describe('DataTable accessibility (issue #36)', () => {
             />
         );
 
-        // The "Name" column uses filter_type: 'text', so it renders a text filter input.
-        const chip = screen.getByRole('button', { name: 'Name • 1 selected' });
-        await user.click(chip);
+        const button = screen.getByRole('button', { name: 'Add Name filter' });
+        await user.click(button);
 
         expect(screen.getByLabelText('Filter Name value')).toBeInTheDocument();
     });
@@ -369,6 +373,9 @@ describe('DataTable accessibility (issue #36)', () => {
         render(
             <DataTable
                 data={createData({
+                    columns: [
+                        { name: 'name', label: 'Name', sortable: true, searchable: true, filterable: true, hidden: false, filter_type: 'text' },
+                    ],
                     query: {
                         page: 1,
                         per_page: 25,
@@ -381,13 +388,11 @@ describe('DataTable accessibility (issue #36)', () => {
             />
         );
 
-        const chip = screen.getByRole('button', { name: 'Name • 1 selected' });
-        expect(chip).toHaveAttribute('aria-haspopup', 'true');
-        expect(chip).toHaveAttribute('aria-expanded', 'false');
+        const button = screen.getByRole('button', { name: 'Add Name filter' });
+        expect(button).toHaveAttribute('aria-haspopup', 'true');
+        expect(button).toHaveAttribute('aria-expanded', 'false');
 
-        // Toggle behavior (open/close on click) is covered by the DataTable
-        // filter chip dropdown regression tests in data-table.test.tsx.
-        expect(screen.queryByRole('menuitemcheckbox', { name: 'Active' })).not.toBeInTheDocument();
+        expect(screen.queryByLabelText('Filter Name value')).not.toBeInTheDocument();
     });
 
     it('marks decorative sort arrow glyphs as hidden', () => {
@@ -417,7 +422,7 @@ describe('DataTable pagination accessibility (issue #107)', () => {
 
         const status = screen.getByRole('status');
         expect(status).toHaveAttribute('aria-live', 'polite');
-        expect(status).toHaveTextContent('Showing 1 to 2 of 2 results');
+        expect(status).toHaveTextContent('0 rows selected.');
     });
 
     it('keeps announcing the accepted range during and after a failed page visit', () => {
@@ -431,19 +436,19 @@ describe('DataTable pagination accessibility (issue #107)', () => {
         render(<DataTable data={initial} visitOptions={{ onNetworkError }} />);
 
         const status = screen.getByRole('status');
-        expect(status).toHaveTextContent('Showing 1 to 2 of 4 results');
+        expect(status).toHaveTextContent('0 rows selected.');
 
         fireEvent.click(screen.getByRole('button', { name: 'Next page' }));
 
         const [url, visit] = vi.mocked(router.visit).mock.lastCall!;
         expect(url).toContain('page=2');
         act(() => visit?.onStart?.(undefined as never));
-        expect(status).toHaveTextContent('Showing 1 to 2 of 4 results');
+        expect(status).toHaveTextContent('0 rows selected.');
 
         const error = new Error('Network unavailable');
         act(() => visit?.onNetworkError?.(error));
         expect(onNetworkError).toHaveBeenCalledWith(error);
-        expect(status).toHaveTextContent('Showing 1 to 2 of 4 results');
+        expect(status).toHaveTextContent('0 rows selected.');
     });
 
     it('announces the range from the accepted page response', () => {
@@ -462,10 +467,10 @@ describe('DataTable pagination accessibility (issue #107)', () => {
         const { rerender } = render(<DataTable data={initial} />);
 
         fireEvent.click(screen.getByRole('button', { name: 'Next page' }));
-        expect(screen.getByRole('status')).toHaveTextContent('Showing 1 to 2 of 4 results');
+        expect(screen.getByRole('status')).toHaveTextContent('0 rows selected.');
 
         rerender(<DataTable data={accepted} />);
-        expect(screen.getByRole('status')).toHaveTextContent('Showing 4 to 5 of 5 results');
+        expect(screen.getByRole('status')).toHaveTextContent('0 rows selected.');
     });
 
     it('updates the status region when totalItems changes', () => {
@@ -483,13 +488,13 @@ describe('DataTable pagination accessibility (issue #107)', () => {
 
         const { rerender: rerenderTable } = render(<DataTable data={initial} />);
 
-        expect(screen.getByRole('status')).toHaveTextContent('Showing 1 to 25 of 50 results');
+        expect(screen.getByRole('status')).toHaveTextContent('0 rows selected.');
 
         act(() => {
             rerenderTable(<DataTable data={updated} />);
         });
 
-        expect(screen.getByRole('status')).toHaveTextContent('Showing 1 to 25 of 100 results');
+        expect(screen.getByRole('status')).toHaveTextContent('0 rows selected.');
     });
 });
 

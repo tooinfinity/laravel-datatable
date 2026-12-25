@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace TooInfinity\LaravelDataTable\Processing\Applicators;
 
 use Closure;
+use DateMalformedStringException;
+use DateTimeImmutable;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -63,6 +65,36 @@ final readonly class FilterApplier
         // constraint for an empty selection.
         if ($column->filterType === 'multi_select' && $value === []) {
             return;
+        }
+
+        // date_range: an empty range adds no constraint. Handle before
+        // relation dispatch so relation-backed columns do not still emit a
+        // has() existence constraint for an empty range (the empty
+        // multi_select path does the same). Read each bound independently,
+        // normalizing a missing or null bound to '', so a lone `from` or `to`
+        // bound is still recognized as non-empty and a null opposite bound
+        // does not defeat this check.
+        if ($column->filterType === 'date-range') {
+            $range = $value;
+            $decodeFailed = false;
+            if (is_string($range)) {
+                $decoded = json_decode($range, true);
+                if ($decoded === null && json_last_error() !== JSON_ERROR_NONE) {
+                    // Malformed JSON cannot be judged empty here. Fall through
+                    // so the real decode in applyFilterToColumn() throws
+                    // instead of this guard silently treating it as a
+                    // successful unfiltered query.
+                    $decodeFailed = true;
+                }
+                $range = is_array($decoded) ? $decoded : [];
+            }
+            if (! $decodeFailed) {
+                $from = is_array($range) && isset($range['from']) && is_string($range['from']) ? $range['from'] : '';
+                $to = is_array($range) && isset($range['to']) && is_string($range['to']) ? $range['to'] : '';
+                if ($from === '' && $to === '') {
+                    return;
+                }
+            }
         }
 
         if ($column->relation !== null) {
@@ -150,6 +182,75 @@ final readonly class FilterApplier
             $value = $deduplicated;
 
             $query->whereIn($target, $value);
+
+            return;
+        }
+
+        // date_range: apply from/to bounds on the column. Handle before the
+        // generic array/scalar branches so a JSON-encoded or associative range
+        // value is not misinterpreted as a whereIn or equality constraint.
+        if ($column->filterType === 'date-range') {
+            $range = $value;
+            if (is_string($range)) {
+                $decoded = json_decode($range, true);
+                if ($decoded === null && json_last_error() !== JSON_ERROR_NONE) {
+                    // A truncated or otherwise invalid JSON range cannot be
+                    // decoded. Do not convert transport truncation into a
+                    // successful unfiltered query.
+                    throw InvalidFilterException::invalidValue($column->name, 'Invalid date-range filter value')->forRequest();
+                }
+                $range = is_array($decoded) ? $decoded : [];
+            }
+            // Read each bound independently so a lone `from` or `to` (or a
+            // null opposite bound) is still applied.
+            $from = is_array($range) && isset($range['from']) && is_string($range['from']) ? $range['from'] : '';
+            $to = is_array($range) && isset($range['to']) && is_string($range['to']) ? $range['to'] : '';
+
+            if ($from === '' && $to === '') {
+                // An empty range adds no constraint.
+                return;
+            }
+
+            // Date-only upper bounds (e.g. type="date" input) are inclusive of
+            // the selected day only up to midnight. Normalize to the exclusive
+            // start of the following day and compare with `<` so the entire
+            // selected end date is covered without also matching the day
+            // after; keep the lower bound inclusive. Explicit timestamp
+            // bounds are left as-is and compared inclusively with `<=`.
+            $isDateOnlyTo = $to !== '' && str_contains($to, 'T') === false && str_contains($to, ' ') === false;
+            $normalizedTo = $to;
+            if ($isDateOnlyTo) {
+                try {
+                    $normalizedTo = (new DateTimeImmutable($to))->modify('+1 day')->format('Y-m-d');
+                } catch (DateMalformedStringException) {
+                    throw InvalidFilterException::invalidValue($column->name, 'Invalid date-range filter value')->forRequest();
+                }
+            }
+
+            if ($from !== '' && $to !== '') {
+                if ($isDateOnlyTo) {
+                    $query->where($target, '>=', $from)->where($target, '<', $normalizedTo);
+                } else {
+                    $query->whereBetween($target, [$from, $normalizedTo]);
+                }
+
+                return;
+            }
+
+            if ($from !== '') {
+                $query->where($target, '>=', $from);
+
+                return;
+            }
+
+            // Only the `to` bound can be non-empty here: the empty-range case
+            // returned above, and the both-bounds and from-only cases
+            // returned above.
+            if ($isDateOnlyTo) {
+                $query->where($target, '<', $normalizedTo);
+            } else {
+                $query->where($target, '<=', $normalizedTo);
+            }
 
             return;
         }

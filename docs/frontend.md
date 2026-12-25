@@ -52,6 +52,39 @@ Use `cells` for custom cell rendering, `actions` for a trailing row actions cell
 
 The server remains authoritative for sorting, searching, and filtering: client column overrides can disable a server capability, but cannot enable one the backend did not declare.
 
+### Default cell renderers
+
+Columns declared `filterable(type: 'select', options: [...])` on the backend get a default cell renderer that shows each option's `icon` + `label` (read from `filterable.options` meta), so icons and labels never need a separate frontend lookup table. A `title` column also gets an inline type badge read from `row.original.type`, followed by truncated title text. Provide `cells` to override either renderer.
+
+### Toolbar components
+
+The default toolbar renders the reference layout:
+
+```
+[Search titles...] [+ Status] [+ Priority] ...   [Bulk actions when rows are selected]
+[Sort ▼ badge]            [View ▼]
+```
+
+Each piece is exported independently and driven by column meta declared on the server:
+
+- `DataTableSearch` — plain debounced input (`placeholder="Search titles..."`).
+- `DataTableFilterButton` — one `+ {Label}` button per filterable column; opens a popover/command list sized to `type` (`select`, `multi_select`, `boolean`, `text`, `date-range`).
+- `DataTableSortMenu` — popover listing active sorts (column + direction) with add/remove/reorder, capped at `max_sorts`; the trigger badge shows the active-sort count.
+- `DataTableViewOptions` — column-visibility checklist (the `View` button).
+- `DataTableBulkActions` — rendered only when row selection is non-empty; slots into the same toolbar row.
+- `DataTableFilterChip` — legacy per-column filter chip (kept for backward compatibility).
+
+Example:
+
+```tsx
+<DataTable
+    data={users}
+    dataPropName="users"
+    enableRowSelection
+    toolbar={<span className="text-xs text-muted-foreground">Custom action</span>}
+/>
+```
+
 Other display props:
 
 - `toolbar`: extra content beside the search field.
@@ -96,3 +129,9 @@ By default, visits use the current page URL. Set `url` to use a same-origin path
 ## Types
 
 The npm package exports `DataTable`, `useDataTable`, `DataTableProps`, `DataTableOptions`, `DataTableResponse`, and related column, visit, and selection types from its package root. The shadcn registry includes a barrel file at `@/components/data-table` for the corresponding source exports.
+
+The following toolbar components are exported separately (both from the npm package root and the registry barrel):
+
+- `DataTableSearch`, `DataTableFilterButton`, `DataTableSortMenu`, `DataTableViewOptions`, `DataTableBulkActions`
+- `statusCell`, `titleCell` (default cell renderers)
+- `DATA_TABLE_SELECTION_COLUMN_ID` (selection column id)

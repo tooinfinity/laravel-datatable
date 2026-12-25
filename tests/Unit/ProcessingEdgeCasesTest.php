@@ -77,6 +77,197 @@ it('handles multi-select filter edge values and select value normalization', fun
     expect($floatQuery->wheres[0]['value'])->toBe(2);
 });
 
+it('applies date-range filter bounds from an associative array value', function (): void {
+    $registry = new ColumnRegistry([]);
+    $relations = new RelationResolver;
+    $search = new SearchApplier($registry, $relations);
+    $applier = new FilterApplier($registry, $relations, $search);
+
+    // Both bounds: date-only upper bound is normalized to the exclusive start
+    // of the following day and compared with `<`, so a row dated the day
+    // after the selected end date is excluded.
+    $query = DB::table('users');
+    $applier->applyFilterToColumn(
+        $query,
+        Column::make('created_at')->filterType('date-range'),
+        'created_at',
+        ['from' => '2026-01-01', 'to' => '2026-01-31'],
+    );
+    expect($query->wheres)->toHaveCount(2);
+    expect($query->wheres[0]['type'])->toBe('Basic');
+    expect($query->wheres[0]['operator'])->toBe('>=');
+    expect($query->wheres[0]['column'])->toBe('created_at');
+    expect($query->wheres[0]['value'])->toBe('2026-01-01');
+    expect($query->wheres[1]['type'])->toBe('Basic');
+    expect($query->wheres[1]['operator'])->toBe('<');
+    expect($query->wheres[1]['column'])->toBe('created_at');
+    expect($query->wheres[1]['value'])->toBe('2026-02-01');
+    expect($query->getBindings())->toBe(['2026-01-01', '2026-02-01']);
+
+    // From only: >= constraint.
+    $fromQuery = DB::table('users');
+    $applier->applyFilterToColumn(
+        $fromQuery,
+        Column::make('created_at')->filterType('date-range'),
+        'created_at',
+        ['from' => '2026-01-01', 'to' => ''],
+    );
+    expect($fromQuery->wheres)->toHaveCount(1);
+    expect($fromQuery->wheres[0]['type'])->toBe('Basic');
+    expect($fromQuery->wheres[0]['operator'])->toBe('>=');
+    expect($fromQuery->wheres[0]['column'])->toBe('created_at');
+    expect($fromQuery->wheres[0]['value'])->toBe('2026-01-01');
+    expect($fromQuery->getBindings())->toBe(['2026-01-01']);
+
+    // To only: date-only upper bound is normalized to the exclusive start of
+    // the following day and compared with `<`.
+    $toQuery = DB::table('users');
+    $applier->applyFilterToColumn(
+        $toQuery,
+        Column::make('created_at')->filterType('date-range'),
+        'created_at',
+        ['from' => '', 'to' => '2026-01-31'],
+    );
+    expect($toQuery->wheres)->toHaveCount(1);
+    expect($toQuery->wheres[0]['type'])->toBe('Basic');
+    expect($toQuery->wheres[0]['operator'])->toBe('<');
+    expect($toQuery->wheres[0]['column'])->toBe('created_at');
+    expect($toQuery->wheres[0]['value'])->toBe('2026-02-01');
+    expect($toQuery->getBindings())->toBe(['2026-02-01']);
+
+    // Explicit timestamp bounds are not date-only, so both are compared
+    // inclusively with whereBetween and are not advanced to the next day.
+    $timestampQuery = DB::table('users');
+    $applier->applyFilterToColumn(
+        $timestampQuery,
+        Column::make('created_at')->filterType('date-range'),
+        'created_at',
+        ['from' => '2026-01-01 00:00:00', 'to' => '2026-01-31 23:59:59'],
+    );
+    expect($timestampQuery->wheres)->toHaveCount(1);
+    expect($timestampQuery->wheres[0]['type'])->toBe('between');
+    expect($timestampQuery->wheres[0]['values'])->toBe(['2026-01-01 00:00:00', '2026-01-31 23:59:59']);
+
+    // To only, explicit timestamp bound: not date-only, so compared
+    // inclusively with `<=` rather than advanced to the next day.
+    $timestampToQuery = DB::table('users');
+    $applier->applyFilterToColumn(
+        $timestampToQuery,
+        Column::make('created_at')->filterType('date-range'),
+        'created_at',
+        ['from' => '', 'to' => '2026-01-31 23:59:59'],
+    );
+    expect($timestampToQuery->wheres)->toHaveCount(1);
+    expect($timestampToQuery->wheres[0]['type'])->toBe('Basic');
+    expect($timestampToQuery->wheres[0]['operator'])->toBe('<=');
+    expect($timestampToQuery->wheres[0]['value'])->toBe('2026-01-31 23:59:59');
+
+    // Empty bounds: no constraint.
+    $emptyQuery = DB::table('users');
+    $applier->applyFilterToColumn(
+        $emptyQuery,
+        Column::make('created_at')->filterType('date-range'),
+        'created_at',
+        ['from' => '', 'to' => ''],
+    );
+    expect($emptyQuery->wheres ?? [])->toBeEmpty();
+
+    // A null bound (rather than a missing key) is treated the same as a
+    // missing one.
+    $nullBoundQuery = DB::table('users');
+    $applier->applyFilterToColumn(
+        $nullBoundQuery,
+        Column::make('created_at')->filterType('date-range'),
+        'created_at',
+        ['from' => '2026-01-01', 'to' => null],
+    );
+    expect($nullBoundQuery->wheres)->toHaveCount(1);
+    expect($nullBoundQuery->wheres[0]['operator'])->toBe('>=');
+
+    // A malformed upper bound that cannot be parsed as a date is a request
+    // validation error, not a server error.
+    expect(fn () => $applier->applyFilterToColumn(
+        DB::table('users'),
+        Column::make('created_at')->filterType('date-range'),
+        'created_at',
+        ['from' => '', 'to' => 'not-a-date'],
+    ))->toThrow(InvalidFilterException::class);
+});
+
+it('applies date-range filter bounds from a JSON-encoded string value', function (): void {
+    $registry = new ColumnRegistry([]);
+    $relations = new RelationResolver;
+    $search = new SearchApplier($registry, $relations);
+    $applier = new FilterApplier($registry, $relations, $search);
+
+    $query = DB::table('users');
+    $applier->applyFilterToColumn(
+        $query,
+        Column::make('created_at')->filterType('date-range'),
+        'created_at',
+        '{"from":"2026-01-01","to":"2026-01-31"}',
+    );
+    expect($query->wheres)->toHaveCount(2);
+    expect($query->wheres[0]['operator'])->toBe('>=');
+    expect($query->wheres[0]['value'])->toBe('2026-01-01');
+    expect($query->wheres[1]['operator'])->toBe('<');
+    expect($query->wheres[1]['value'])->toBe('2026-02-01');
+    expect($query->getBindings())->toBe(['2026-01-01', '2026-02-01']);
+
+    // An invalid JSON string (e.g. truncated by a request-size limit) must
+    // not silently resolve to a successful, unfiltered query.
+    expect(fn () => $applier->applyFilterToColumn(
+        DB::table('users'),
+        Column::make('created_at')->filterType('date-range'),
+        'created_at',
+        '{"from":"2026-01-01","to":"2026-01-',
+    ))->toThrow(InvalidFilterException::class);
+});
+
+it('skips the relation-existence constraint for an empty date-range filter on a relation-backed column', function (): void {
+    $registry = new ColumnRegistry([]);
+    $relations = new RelationResolver;
+    $search = new SearchApplier($registry, $relations);
+    $applier = new FilterApplier($registry, $relations, $search);
+
+    $column = Column::make('team_created_at')->relation('team', 'created_at')->filterType('date-range');
+
+    // Both bounds empty (associative array): no relation constraint.
+    $query = DB::table('users');
+    $applier->applyFilter($query, $column, ['from' => '', 'to' => '']);
+    expect($query->wheres ?? [])->toBeEmpty();
+
+    // Both bounds empty, one bound null instead of an empty string: still no
+    // relation constraint, since a null bound is normalized the same as a
+    // missing or empty one.
+    $nullBoundQuery = DB::table('users');
+    $applier->applyFilter($nullBoundQuery, $column, ['from' => '', 'to' => null]);
+    expect($nullBoundQuery->wheres ?? [])->toBeEmpty();
+
+    // Both bounds empty (JSON-encoded string): no relation constraint.
+    $jsonQuery = DB::table('users');
+    $applier->applyFilter($jsonQuery, $column, '{"from":"","to":""}');
+    expect($jsonQuery->wheres ?? [])->toBeEmpty();
+});
+
+it('does not treat malformed JSON as an empty date-range filter in the applyFilter early-exit guard', function (): void {
+    $registry = new ColumnRegistry([]);
+    $relations = new RelationResolver;
+    $search = new SearchApplier($registry, $relations);
+    $applier = new FilterApplier($registry, $relations, $search);
+
+    // Malformed JSON cannot be judged empty by applyFilter()'s early-exit
+    // guard, so it falls through to the real decode in applyFilterToColumn(),
+    // which throws instead of silently producing a successful unfiltered
+    // query. Uses a non-relation column so the assertion isolates the guard
+    // itself from relation dispatch.
+    expect(fn () => $applier->applyFilter(
+        DB::table('users'),
+        Column::make('created_at')->filterType('date-range'),
+        '{"from":"2026-01-01","to":"2026-01-',
+    ))->toThrow(InvalidFilterException::class);
+});
+
 it('rejects malformed configured select option values', function (): void {
     $relations = new RelationResolver;
     $applier = new FilterApplier(new ColumnRegistry([]), $relations, new SearchApplier(new ColumnRegistry([]), $relations));

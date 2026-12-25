@@ -13,8 +13,8 @@ import {
 export interface DataTableColumnMeta {
     searchable?: boolean;
     filterable?: boolean;
-    filter_type?: 'text' | 'select' | 'multi_select' | 'boolean' | null;
-    filter_options?: Array<{ value: string | number; label: string }>;
+    filter_type?: 'text' | 'select' | 'multi_select' | 'boolean' | 'date-range' | null;
+    filter_options?: Array<{ value: string | number; label: string; icon?: string }>;
     /**
      * Cell and header alignment. Defaults to `left` when not set.
      */
