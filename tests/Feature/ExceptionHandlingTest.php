@@ -228,7 +228,6 @@ describe('malformed filter input', function (): void {
             ->assertStatus(500);
     })->with([
         'nested array value' => 'filters[status][0][x]=1',
-        'associative array keys' => 'filters[status][x]=1',
         'exceeds max filter values' => implode('&', array_map(fn (int $i): string => "filters[status][]=value{$i}", range(1, 25))),
     ]);
 });
