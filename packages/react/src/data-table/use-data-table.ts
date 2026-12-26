@@ -18,6 +18,7 @@ import {
     type RowData,
     type RowSelectionState,
     type SortingState,
+    type Table,
 } from '@tanstack/react-table';
 import { router, usePage } from '@inertiajs/react';
 import type {
@@ -30,7 +31,8 @@ import type {
 } from './types';
 import { dataTableFeatures, type DataTableFeatures } from './table-features';
 import { defaultCellFormatter } from './cell-formatters';
-import { statusCell, titleCell } from './data-table-cells';
+import { badgeCell, statusCell, priorityCell } from './data-table-cells';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
     DEFAULT_QUERY_KEYS,
     getPendingEndpointDataProps,
@@ -79,6 +81,41 @@ function isDevelopmentEnvironment(): boolean {
         ?.NODE_ENV;
 
     return nodeEnv === 'development';
+}
+
+/**
+ * Header "select all" checkbox for the row selection column.
+ *
+ * Renders a plain input (rather than the shadcn Checkbox shim) so the
+ * indeterminate state can be set directly on the DOM element — the shim does
+ * not forward refs, and `indeterminate` is a property, not an attribute.
+ */
+function HeaderSelectionCheckbox<TData extends RowData>({
+    table,
+}: {
+    table: Table<DataTableFeatures, TData>;
+}): React.ReactNode {
+    const ref = useRef<HTMLInputElement>(null);
+    const isAllSelected = table.getIsAllPageRowsSelected();
+    const isSomeSelected = table.getIsSomePageRowsSelected();
+
+    useEffect(() => {
+        if (ref.current) {
+            ref.current.indeterminate = isSomeSelected && !isAllSelected;
+        }
+    }, [isSomeSelected, isAllSelected]);
+
+    const canSelectAny = table.getRowModel().rows.some((row) => row.getCanSelect?.());
+
+    return React.createElement('input', {
+        ref,
+        type: 'checkbox',
+        checked: isAllSelected,
+        onChange: table.getToggleAllPageRowsSelectedHandler(),
+        disabled: !canSelectAny,
+        'aria-label': 'Select all',
+        className: 'shrink-0',
+    });
 }
 
 export function useDataTable<TData extends RowData = Record<string, unknown>>({
@@ -188,15 +225,34 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
 
         const serverColumns = initialData.columns.map((col: DataTableColumn<TData>) => {
             const override = overrides.get(col.name);
-            const meta = col as unknown as { filter_options?: Array<{ value: unknown; label: string; icon?: string }> };
+
+            // Effective metadata: server column defaults merged with any
+            // consumer column override. Consumer meta can select a default
+            // renderer via `badge` / `semanticType` without replacing an
+            // explicit `cells` / `col.cell` renderer.
+            const baseMeta = {
+                searchable: col.searchable,
+                filterable: col.filterable,
+                filter_type: col.filter_type,
+                filter_options: col.filter_options,
+                align: col.align ?? 'left',
+                badge: col.badge,
+                semanticType: col.semanticType,
+            };
+            const effectiveMeta = override
+                ? { ...baseMeta, ...(override.meta ?? {}) }
+                : baseMeta;
+
             const renderer =
                 cells?.[col.name] ??
                 col.cell ??
-                (col.name === 'title'
-                    ? titleCell
-                    : meta.filter_options?.length
+                (effectiveMeta.badge
+                    ? badgeCell
+                    : effectiveMeta.semanticType === 'status'
                         ? statusCell
-                        : defaultCellFormatter);
+                        : effectiveMeta.semanticType === 'priority'
+                            ? priorityCell
+                            : defaultCellFormatter);
 
             const base = columnHelper.accessor(
                 (row: TData) => row[col.name as keyof TData] as unknown,
@@ -207,13 +263,7 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
                     enableSorting: col.sortable,
                     enableGlobalFilter: col.searchable,
                     enableColumnFilter: col.filterable,
-                    meta: {
-                        searchable: col.searchable,
-                        filterable: col.filterable,
-                        filter_type: col.filter_type,
-                        filter_options: col.filter_options,
-                        align: col.align ?? 'left',
-                    },
+                    meta: effectiveMeta,
                 }
             );
 
@@ -231,8 +281,8 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
                 enableGlobalFilter: col.searchable && override.enableGlobalFilter !== false,
                 enableColumnFilter: col.filterable && override.enableColumnFilter !== false,
                 meta: {
-                    ...(base.meta),
-                    ...(override.meta),
+                    ...effectiveMeta,
+                    ...(override.meta ?? {}),
                 },
             } as ColumnDef<DataTableFeatures, TData, unknown>;
         });
@@ -264,23 +314,17 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
         if (enableRowSelection) {
             const selectionColumn: ColumnDef<DataTableFeatures, TData, unknown> = {
                 id: DATA_TABLE_SELECTION_COLUMN_ID,
-                header: ({ table }) => {
-                    const canSelectAny = table.getRowModel().rows.some((row) => row.getCanSelect?.());
-                    return React.createElement('input', {
-                        type: 'checkbox',
-                        checked: table.getIsAllPageRowsSelected(),
-                        onChange: table.getToggleAllPageRowsSelectedHandler(),
-                        disabled: !canSelectAny,
-                        'aria-label': 'Select all rows on this page',
-                    });
-                },
+                header: ({ table }) => React.createElement(HeaderSelectionCheckbox<TData>, { table }),
                 cell: ({ row }) =>
-                    React.createElement('input', {
-                        type: 'checkbox',
+                    React.createElement(Checkbox, {
                         checked: row.getIsSelected(),
-                        onChange: row.getToggleSelectedHandler(),
+                        onCheckedChange: (checked: boolean) =>
+                            // The TanStack handler reads `event.target.checked`,
+                            // so pass a minimal event carrying the next state.
+                            row.getToggleSelectedHandler()({ target: { checked } }),
                         disabled: !row.getCanSelect?.(),
-                        'aria-label': `Select row ${row.index}`,
+                        'aria-label': 'Select row',
+                        className: 'shrink-0',
                     }),
                 enableSorting: false,
                 enableGlobalFilter: false,

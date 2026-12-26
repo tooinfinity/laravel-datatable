@@ -53,24 +53,15 @@ export function DataTableColumnHeader<TData extends RowData>({
         ? `Sort by ${headerTitle}, ${priorityText}currently ${currentState}. ${nextActionText}`
         : headerTitle;
 
-    // Column alignment, defaulting to left for backward compatibility.
-    const align = (column.columnDef.meta?.align ?? 'left') as 'left' | 'center' | 'right';
-
-    // Explicit Tailwind class mappings; never dynamically constructed class names.
-    const textAlign = {
-        left: 'text-left',
-        center: 'text-center',
-        right: 'text-right',
-    }[align];
-    const justify = {
-        left: 'justify-start',
-        center: 'justify-center',
-        right: 'justify-end',
-    }[align];
+    // All columns are left-aligned per the design (numeric columns included).
+    // Alignment metadata is retained for backward compatibility but no longer
+    // drives visual alignment.
+    const sorted = isSorted !== false;
+    const textColor = sorted ? 'text-foreground' : 'text-muted-foreground';
 
     return (
         <TableHead
-            className={`px-4 py-3 ${textAlign} align-middle font-medium text-muted-foreground`}
+            className={`px-4 py-3 text-left align-middle font-medium ${textColor}`}
             scope="col"
             aria-sort={
                 // Apply aria-sort to the primary sorted column only. Omit the
@@ -85,30 +76,26 @@ export function DataTableColumnHeader<TData extends RowData>({
                     : undefined
             }
         >
-            <div className={`flex items-center gap-1 min-w-0 ${justify}`}>
+            <div className="flex items-center gap-1 min-w-0 justify-start">
                 {canSort ? (
                     <Button
                         variant="ghost"
                         size="sm"
                         onClick={(event) => toggleSorting?.(event)}
-                        className={
-                            align === 'left'
-                                ? '-ml-3 h-8 text-xs font-medium hover:bg-accent data-[state=open]:bg-accent'
-                                : 'h-8 text-xs font-medium hover:bg-accent data-[state=open]:bg-accent'
-                        }
+                        className="-ml-3 h-8 text-xs font-medium hover:bg-accent data-[state=open]:bg-accent"
                         aria-label={ariaLabel}
                     >
-                        <span className="truncate">{flexRender(column.columnDef.header!, header.getContext())}</span>
+                        <span className={`truncate ${textColor}`}>{flexRender(column.columnDef.header!, header.getContext())}</span>
                         {isSorted === 'asc' ? (
-                            <span className="ml-1 text-xs" aria-hidden="true">↑</span>
+                            <span className={`ml-1 text-xs ${textColor}`} aria-hidden="true">↑</span>
                         ) : isSorted === 'desc' ? (
-                            <span className="ml-1 text-xs" aria-hidden="true">↓</span>
+                            <span className={`ml-1 text-xs ${textColor}`} aria-hidden="true">↓</span>
                         ) : (
                             <span className="ml-1 text-xs text-muted-foreground/60" aria-hidden="true">↕</span>
                         )}
                     </Button>
                 ) : (
-                    <span className="truncate text-xs font-medium">{flexRender(column.columnDef.header!, header.getContext())}</span>
+                    <span className={`truncate text-xs font-medium ${textColor}`}>{flexRender(column.columnDef.header!, header.getContext())}</span>
                 )}
             </div>
         </TableHead>

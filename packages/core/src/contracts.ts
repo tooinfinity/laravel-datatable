@@ -11,8 +11,17 @@ export interface DataTableColumnContract {
     filterable: boolean;
     hidden: boolean;
     filter_type?: DataTableColumnFilterType | null;
-    filter_options?: Array<{ value: string | number; label: string; icon?: string }>;
+    filter_options?: Array<{ value: string | number; label: string; icon?: string; count?: number }>;
     align?: DataTableColumnAlign;
+    /**
+     * Render the cell as a neutral outlined pill (e.g. a "Type" column).
+     */
+    badge?: boolean;
+    /**
+     * Render the cell with a semantic icon + label ("status" or "priority").
+     * The icon is resolved from a single source-of-truth map keyed by value.
+     */
+    semanticType?: 'status' | 'priority';
 }
 
 export interface DataTableMeta {

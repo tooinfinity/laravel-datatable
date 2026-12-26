@@ -5,6 +5,7 @@ import type { DataTableColumnMeta, DataTableFeatures } from './table-features';
 import type { Column, RowData } from '@tanstack/react-table';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { renderIcon } from './data-table-icons';
 import {
     DropdownMenu,
     DropdownMenuCheckboxItem,
@@ -100,6 +101,39 @@ export function DataTableFilterButton<TData extends RowData = Record<string, unk
 
     const isActive = filterValue !== '' && filterValue !== null && filterValue !== undefined;
 
+    /**
+     * The label shown on the trigger button once a filter is active: the
+     * selected value(s), falling back to the column label when nothing can be
+     * displayed. Distinct-value counts are not available here (they come from
+     * the server), so the button shows the chosen value itself.
+     */
+    const activeLabel = (): string => {
+        const options = meta?.filter_options ?? [];
+        const labelByValue = new Map(options.map((option) => [String(option.value), option.label]));
+        const format = (value: unknown): string => labelByValue.get(String(value)) ?? String(value);
+
+        if (Array.isArray(filterValue)) {
+            return filterValue.map(format).join(', ');
+        }
+
+        if (filterType === 'date-range') {
+            // Use the normalized bounds so object and JSON-string date ranges
+            // render the same decoded `from \u2013 to` label.
+            const parts = [rangeValue.from, rangeValue.to].filter(Boolean);
+            return parts.length > 0 ? parts.join(' \u2013 ') : label;
+        }
+
+        if (filterValue === true) {
+            return 'Yes';
+        }
+
+        if (filterValue === false) {
+            return 'No';
+        }
+
+        return format(filterValue ?? label);
+    };
+
     const handleSelectChange = (value: string | number) => {
         onFilterChange(column.id, value);
         setMenuOpen(false);
@@ -177,8 +211,18 @@ export function DataTableFilterButton<TData extends RowData = Record<string, unk
                     aria-expanded={menuOpen}
                     aria-label={`Add ${label} filter`}
                 >
-                    <span className="shrink-0">+</span>
-                    {label}
+                    {!isActive && (
+                        <>
+                            {filterType === 'date-range' ? (
+                                <span className="shrink-0 text-muted-foreground" aria-hidden="true">
+                                    {renderIcon('calendar')}
+                                </span>
+                            ) : (
+                                <span className="shrink-0">+</span>
+                            )}
+                        </>
+                    )}
+                    {isActive ? activeLabel() : label}
                 </Button>
             </DropdownMenuTrigger>
             {menuOpen && (
@@ -207,18 +251,23 @@ export function DataTableFilterButton<TData extends RowData = Record<string, unk
                                             onFilterChange(column.id, next.length > 0 ? next : undefined);
                                         }
                                     }}
-                                    className={`flex items-center gap-2 px-2 py-1 text-xs rounded cursor-pointer ${
+                                    className={`flex items-center justify-between gap-2 px-2 py-1 text-xs rounded cursor-pointer ${
                                         optionSelected(option)
                                             ? 'bg-primary/10 text-primary font-medium'
                                             : 'hover:bg-accent'
                                     }`}
                                 >
-                                    {option.icon && (
-                                        <span className="shrink-0 text-xs" aria-hidden="true">
-                                            {renderIcon(option.icon)}
-                                        </span>
+                                    <span className="flex items-center gap-2 min-w-0">
+                                        {option.icon && (
+                                            <span className="shrink-0 text-xs text-muted-foreground" aria-hidden="true">
+                                                {renderIcon(option.icon)}
+                                            </span>
+                                        )}
+                                        <span className="truncate">{option.label}</span>
+                                    </span>
+                                    {option.count !== undefined && (
+                                        <span className="shrink-0 text-xs text-muted-foreground">{option.count}</span>
                                     )}
-                                    <span className="truncate">{option.label}</span>
                                 </DropdownMenuCheckboxItem>
                             ))}
                         </div>
@@ -234,19 +283,24 @@ export function DataTableFilterButton<TData extends RowData = Record<string, unk
                                         const next = toggleMultiSelect(option.value, checked);
                                         onFilterChange(column.id, next);
                                     }}
-                                    className={`flex items-center gap-2 px-2 py-1 text-xs rounded cursor-pointer ${
+                                    className={`flex items-center justify-between gap-2 px-2 py-1 text-xs rounded cursor-pointer ${
                                         optionSelected(option)
                                             ? 'bg-primary/10 text-primary font-medium'
                                             : 'hover:bg-accent'
                                     }`}
                                     onSelect={(event) => event.preventDefault()}
                                 >
-                                    {option.icon && (
-                                        <span className="shrink-0 text-xs" aria-hidden="true">
-                                            {renderIcon(option.icon)}
-                                        </span>
+                                    <span className="flex items-center gap-2 min-w-0">
+                                        {option.icon && (
+                                            <span className="shrink-0 text-xs text-muted-foreground" aria-hidden="true">
+                                                {renderIcon(option.icon)}
+                                            </span>
+                                        )}
+                                        <span className="truncate">{option.label}</span>
+                                    </span>
+                                    {option.count !== undefined && (
+                                        <span className="shrink-0 text-xs text-muted-foreground">{option.count}</span>
                                     )}
-                                    <span className="truncate">{option.label}</span>
                                 </DropdownMenuCheckboxItem>
                             ))}
                         </div>
@@ -378,34 +432,4 @@ export function DataTableFilterButton<TData extends RowData = Record<string, unk
             )}
         </DropdownMenu>
     );
-}
-
-/** Renders a small inline icon for a named icon key, with a text fallback. */
-function renderIcon(name: string): React.ReactNode {
-    const icons: Record<string, React.ReactNode> = {
-        'circle-slash': (
-            <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <circle cx="12" cy="12" r="10" />
-                <path d="m4.93 4.93 14.14 14.14" />
-            </svg>
-        ),
-        'circle-check': (
-            <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <circle cx="12" cy="12" r="10" />
-                <polyline points="20 6 9 17 4 12" />
-            </svg>
-        ),
-        'arrow-down': (
-            <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <polyline points="6 9 12 15 18 9" />
-            </svg>
-        ),
-        'arrow-up': (
-            <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <polyline points="18 15 12 9 6 15" />
-            </svg>
-        ),
-    };
-
-    return icons[name] ?? <span className="text-xs" aria-hidden="true">{name}</span>;
 }

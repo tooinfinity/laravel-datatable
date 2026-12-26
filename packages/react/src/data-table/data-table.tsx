@@ -167,11 +167,11 @@ const DataTableComponent = forwardRef<HTMLTableElement, DataTableProps<Record<st
                 >
                     {toolbar}
                 </DataTableToolbar>
-                <div className="relative w-full overflow-x-auto rounded-md border">
+                <div className="w-full overflow-x-auto">
                     <Table ref={ref} className="w-full caption-bottom text-sm" aria-busy={isLoading} {...props}>
                         <TableHeader>
                             {table.getHeaderGroups().map((headerGroup) => (
-                                <TableRow key={headerGroup.id}>
+                                <TableRow key={headerGroup.id} className="border-b">
                                     {headerGroup.headers.map((header) => (
                                         <DataTableColumnHeader
                                             key={header.id}
@@ -187,7 +187,7 @@ const DataTableComponent = forwardRef<HTMLTableElement, DataTableProps<Record<st
                                 Array.from({ length: skeletonRows }).map((_, rowIndex) => (
                                     <TableRow key={`skeleton-${rowIndex}`}>
                                         {Array.from({ length: visibleColumnCount }).map((__, cellIndex) => (
-                                            <TableCell key={cellIndex} className="p-4 align-middle">
+                                            <TableCell key={cellIndex} className="px-4 py-2 align-middle">
                                                 <Skeleton className="h-4 w-full" />
                                             </TableCell>
                                         ))}
@@ -230,25 +230,15 @@ const DataTableComponent = forwardRef<HTMLTableElement, DataTableProps<Record<st
                                         }
                                         className={
                                             onRowClick
-                                                ? 'cursor-pointer border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted focus-visible:outline-none focus-visible:bg-muted/50'
-                                                : 'border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted'
+                                                ? 'cursor-pointer transition-colors hover:bg-accent data-[state=selected]:bg-accent focus-visible:bg-accent'
+                                                : 'transition-colors hover:bg-accent data-[state=selected]:bg-accent focus-visible:bg-accent'
                                         }
                                     >
                                         {row.getVisibleCells().map((cell) => {
-                                            const align = (
-                                                cell.column.columnDef.meta?.align ?? 'left'
-                                            ) as 'left' | 'center' | 'right';
-
-                                            const textAlign = {
-                                                left: 'text-left',
-                                                center: 'text-center',
-                                                right: 'text-right',
-                                            }[align];
-
                                             return (
                                                 <TableCell
                                                     key={cell.id}
-                                                    className={`p-4 align-middle ${textAlign}`}
+                                                    className="px-4 py-2 align-middle text-left truncate"
                                                     onClick={
                                                         cell.column.id === DATA_TABLE_ACTIONS_COLUMN_ID
                                                             ? (e) => e.stopPropagation()

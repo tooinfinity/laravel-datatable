@@ -3,11 +3,33 @@
 import React from 'react';
 import type { CellContext, RowData } from '@tanstack/react-table';
 import type { DataTableFeatures } from './table-features';
+import { renderIcon, STATUS_ICONS, PRIORITY_ICONS, iconKey } from './data-table-icons';
 
 /**
- * Cell renderer for columns whose `filterable.options` declare `{label, icon?}`
- * entries (e.g. status, priority). Renders the matching option's icon + label,
- * falling back to the raw value when no option matches.
+ * Cell renderer for a neutral outlined pill (e.g. a "Type" column).
+ *
+ * Opted into through column metadata (`badge: true`) rather than inferred from
+ * the column name. Category is informational, so the pill stays neutral — it
+ * does not compete with the Status column.
+ */
+export function badgeCell<TData extends RowData>(
+    info: CellContext<DataTableFeatures, TData, unknown>
+): React.ReactNode {
+    const value = info.getValue();
+
+    return (
+        <span className="inline-flex items-center rounded-full border border-muted-foreground bg-muted px-2 py-0.5 text-xs text-muted-foreground leading-none shrink-0">
+            {displayValue(value)}
+        </span>
+    );
+}
+
+/**
+ * Cell renderer for a status column: semantic icon + label, icon first.
+ *
+ * The icon is resolved from a single source-of-truth map keyed by the cell
+ * value, not inferred from the column name or the filter options. The text
+ * label is always rendered beside the icon.
  */
 export function statusCell<TData extends RowData>(
     info: CellContext<DataTableFeatures, TData, unknown>
@@ -19,89 +41,63 @@ export function statusCell<TData extends RowData>(
     const options = meta?.filter_options ?? [];
 
     const option = options.find((o) => String(o.value) === String(value));
-
-    if (!option) {
-        return displayValue(value);
-    }
-
-    // This renderer runs once per row, so the common icon-less case renders a
-    // plain text node instead of the flex wrapper + label span.
-    if (!option.icon) {
-        return option.label;
-    }
+    const label = option?.label ?? displayValue(value);
+    const icon = renderIcon(STATUS_ICONS[iconKey(value)]);
 
     return (
-        <span className="flex items-center gap-1.5 text-xs">
-            <span className="shrink-0" aria-hidden="true">
-                {renderIcon(option.icon)}
-            </span>
-            <span>{option.label}</span>
+        <span className="flex items-center gap-1.5 text-sm">
+            {icon && (
+                <span className="shrink-0 text-muted-foreground" aria-hidden="true">
+                    {icon}
+                </span>
+            )}
+            <span>{label}</span>
         </span>
     );
 }
 
 /**
- * Cell renderer for the title column: an inline type badge (feature / bug /
- * enhancement) read from `row.original.type`, followed by the truncated title.
+ * Cell renderer for a priority column: semantic icon + label, icon first.
+ *
+ * Direction communicates rank (down = Low, right = Medium, up = High) without
+ * colour. The text label is always rendered beside the icon.
+ */
+export function priorityCell<TData extends RowData>(
+    info: CellContext<DataTableFeatures, TData, unknown>
+): React.ReactNode {
+    const value = info.getValue();
+    const icon = renderIcon(PRIORITY_ICONS[iconKey(value)]);
+
+    return (
+        <span className="flex items-center gap-1.5 text-sm">
+            {icon && (
+                <span className="shrink-0 text-muted-foreground" aria-hidden="true">
+                    {icon}
+                </span>
+            )}
+            <span>{displayValue(value)}</span>
+        </span>
+    );
+}
+
+/**
+ * Cell renderer for the title column: plain, single-line truncated text.
+ *
+ * Kept exported for backward compatibility, but no longer auto-selected for a
+ * column named `title` — column configuration is explicit now.
  */
 export function titleCell<TData extends RowData>(
     info: CellContext<DataTableFeatures, TData, unknown>
 ): React.ReactNode {
-    const rawType = (info.row.original as Record<string, unknown> | undefined)?.type;
-    const type = typeof rawType === 'string' ? rawType : undefined;
     const value = info.getValue();
 
-    return (
-        <div className="flex items-center gap-2 min-w-0">
-            {type && (
-                <span
-                    className="inline-flex items-center rounded-full border border-muted-foreground bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground leading-none shrink-0"
-                >
-                    {String(type)}
-                </span>
-            )}
-            <span className="truncate">{displayValue(value)}</span>
-        </div>
-    );
+    return <span className="truncate">{displayValue(value)}</span>;
 }
 
-// Built once at module load: React elements are immutable, so every cell can
-// reuse them instead of recreating all four SVG trees per row.
-const STATUS_ICONS: Record<string, React.ReactNode> = {
-    'circle-slash': (
-        <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="10" />
-            <path d="m4.93 4.93 14.14 14.14" />
-        </svg>
-    ),
-    'circle-check': (
-        <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="10" />
-            <polyline points="20 6 9 17 4 12" />
-        </svg>
-    ),
-    'arrow-down': (
-        <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <polyline points="6 9 12 15 18 9" />
-        </svg>
-    ),
-    'arrow-up': (
-        <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <polyline points="18 15 12 9 6 15" />
-        </svg>
-    ),
-};
-
-/** Renders a small inline icon for a named icon key, with a text fallback. */
-function renderIcon(name: string): React.ReactNode {
-    return STATUS_ICONS[name] ?? <span className="text-xs" aria-hidden="true">{name}</span>;
-}
-
-/**
- * Safely render a cell value as a string without triggering oxlint's
- * `no-base-to-string` rule on unknown-typed values. Objects without a custom
- * `toString()` would otherwise stringify to `[object Object]`; JSON-encoding
- * them is the deterministic fallback.
+/** Safely render a cell value as a string without triggering oxlint's
+ *  `no-base-to-string` rule on unknown-typed values. Objects without a custom
+ *  `toString()` would otherwise stringify to `[object Object]`; JSON-encoding
+ *  them is the deterministic fallback.
  */
 function displayValue(value: unknown): string {
     if (value === null || value === undefined) {

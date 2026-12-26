@@ -1,6 +1,6 @@
 'use client';
 
-import React, { type ReactNode, useMemo, useState } from 'react';
+import React, { type ReactNode, useId, useMemo, useState } from 'react';
 import type { Column, ReactTable, RowData, RowSelectionState } from '@tanstack/react-table';
 import type { DataTableColumnMeta, DataTableFeatures } from './table-features';
 import { DataTableSearch } from './data-table-search';
@@ -105,10 +105,13 @@ export function DataTableToolbar<TData extends RowData = Record<string, unknown>
     );
 
     const hasSelection = Object.values(rowSelection).some((selected) => selected === true);
+    // Instance-specific prefix so column-search input/label ids do not collide
+    // when more than one table is rendered on the same page.
+    const id = useId();
 
     return (
-        <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-3 flex-1 min-w-0 flex-wrap">
+        <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 flex-1 min-w-0 flex-wrap">
                 <DataTableSearch
                     value={search}
                     onChange={onSearchChange}
@@ -140,12 +143,12 @@ export function DataTableToolbar<TData extends RowData = Record<string, unknown>
                         <div key={column.id} className="flex items-center gap-1.5">
                             <label
                                 className="block text-[11px] font-medium text-muted-foreground"
-                                htmlFor={`toolbar-column-search-${column.id}`}
+                                htmlFor={`${id}-column-search-${column.id}`}
                             >
                                 Search {label}
                             </label>
                             <Input
-                                id={`toolbar-column-search-${column.id}`}
+                                id={`${id}-column-search-${column.id}`}
                                 placeholder={`Search ${label}...`}
                                 value={value}
                                 onChange={(event: React.ChangeEvent<HTMLInputElement>) =>

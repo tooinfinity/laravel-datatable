@@ -9,7 +9,7 @@ export { DataTableSortMenu } from './data-table-sort-menu';
 export { DataTableViewOptions } from './data-table-view-options';
 export { DataTableBulkActions } from './data-table-bulk-actions';
 export { DataTableFilterChip } from './data-table-toolbar';
-export { statusCell, titleCell } from './data-table-cells';
+export { badgeCell, statusCell, titleCell, priorityCell } from './data-table-cells';
 export { DataTablePagination } from './data-table-pagination';
 export type { DataTablePaginationProps } from './data-table-pagination';
 export { DataTableColumnHeader } from './data-table-column-header';

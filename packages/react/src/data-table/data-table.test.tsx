@@ -260,6 +260,20 @@ describe('DataTable customization', () => {
         expect(screen.getAllByText('from-columns')).toHaveLength(2);
     });
 
+    it('renders a column with meta.badge as a neutral outlined pill', () => {
+        render(
+            <DataTable
+                data={createData()}
+                columns={[{ id: 'name', meta: { badge: true } }]}
+            />
+        );
+
+        const pill = screen.getByText('Ada');
+        expect(pill).toHaveClass('border');
+        expect(pill).toHaveClass('rounded-full');
+        expect(pill).toHaveClass('text-xs');
+    });
+
     it('renders the row actions for every row', () => {
         render(
             <DataTable
@@ -399,8 +413,6 @@ describe('DataTable customization', () => {
 
         expect(wrapper).not.toBeNull();
         expect(wrapper).toHaveClass('overflow-x-auto');
-        expect(wrapper!.className).toContain('rounded-md');
-        expect(wrapper!.className).toContain('border');
     });
 
     it('does not trigger onRowClick when clicking row actions', () => {
@@ -861,7 +873,7 @@ describe('DataTable column alignment', () => {
         render(<DataTable data={createData({ columns: alignedColumns('center') })} />);
 
         screen.getAllByRole('columnheader').forEach((header) => {
-            expect(header).toHaveClass('text-center');
+            expect(header).toHaveClass('text-left');
         });
     });
 
@@ -869,7 +881,7 @@ describe('DataTable column alignment', () => {
         render(<DataTable data={createData({ columns: alignedColumns('right') })} />);
 
         screen.getAllByRole('columnheader').forEach((header) => {
-            expect(header).toHaveClass('text-right');
+            expect(header).toHaveClass('text-left');
         });
     });
 
@@ -885,7 +897,7 @@ describe('DataTable column alignment', () => {
         render(<DataTable data={createData({ columns: alignedColumns('center') })} />);
 
         screen.getAllByRole('cell').forEach((cell) => {
-            expect(cell).toHaveClass('text-center');
+            expect(cell).toHaveClass('text-left');
         });
     });
 
@@ -893,7 +905,7 @@ describe('DataTable column alignment', () => {
         render(<DataTable data={createData({ columns: alignedColumns('right') })} />);
 
         screen.getAllByRole('cell').forEach((cell) => {
-            expect(cell).toHaveClass('text-right');
+            expect(cell).toHaveClass('text-left');
         });
     });
 
@@ -925,9 +937,9 @@ describe('DataTable column alignment', () => {
         );
 
         const headers = screen.getAllByRole('columnheader');
-        expect(headers[0]).toHaveClass('text-right');
+        expect(headers[0]).toHaveClass('text-left');
         expect(headers[1]).toHaveClass('text-left');
-        expect(headers[2]).toHaveClass('text-right');
+        expect(headers[2]).toHaveClass('text-left');
     });
 
     it('keeps custom cell renderers functional with alignment', () => {
@@ -945,7 +957,7 @@ describe('DataTable column alignment', () => {
             'inactive',
         ]);
         screen.getAllByRole('cell').forEach((cell) => {
-            expect(cell).toHaveClass('text-center');
+            expect(cell).toHaveClass('text-left');
         });
     });
 
@@ -965,7 +977,7 @@ describe('DataTable column alignment', () => {
 
         const headers = screen.getAllByRole('columnheader');
         expect(headers[0]).toHaveClass('text-left');
-        expect(headers[1]).toHaveClass('text-center');
+        expect(headers[1]).toHaveClass('text-left');
         expect(headers[2]).toHaveClass('text-left');
     });
 
