@@ -240,7 +240,7 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
                 semanticType: col.semanticType,
             };
             const effectiveMeta = override
-                ? { ...baseMeta, ...(override.meta ?? {}) }
+                ? { ...baseMeta, ...override.meta }
                 : baseMeta;
 
             const renderer =
@@ -282,7 +282,7 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
                 enableColumnFilter: col.filterable && override.enableColumnFilter !== false,
                 meta: {
                     ...effectiveMeta,
-                    ...(override.meta ?? {}),
+                    ...override.meta,
                 },
             } as ColumnDef<DataTableFeatures, TData, unknown>;
         });

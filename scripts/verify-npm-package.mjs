@@ -138,7 +138,7 @@ try {
   )).join('\n');
 
   assert.match(css, /\.flex(?:\s|\{)/, 'Tailwind should generate the package flex utility');
-  assert.match(css, /\.rounded-md(?:\s|\{)/, 'Tailwind should generate the package rounded-md utility');
+  assert.match(css, /\.rounded-sm(?:\s|\{)/, 'Tailwind should generate the package rounded-sm utility');
 } finally {
   await rm(temporaryDirectory, { recursive: true, force: true });
 
