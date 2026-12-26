@@ -105,6 +105,11 @@
           "target": "@components/data-table/data-table-cells.tsx"
         },
         {
+          "path": "packages/react/src/data-table/data-table-icons.tsx",
+          "type": "registry:lib",
+          "target": "@components/data-table/data-table-icons.tsx"
+        },
+        {
           "path": "packages/react/src/data-table/data-table-toolbar.tsx",
           "type": "registry:component",
           "target": "@components/data-table/data-table-toolbar.tsx"
