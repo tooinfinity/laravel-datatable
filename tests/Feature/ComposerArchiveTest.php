@@ -80,6 +80,7 @@ it('ships only runtime package files in the composer archive', function (): void
     expect($topLevelEntries)->toBe([
         'LICENSE.md',
         'README.md',
+        'design.md',
         'composer.json',
         'config',
         'src',
