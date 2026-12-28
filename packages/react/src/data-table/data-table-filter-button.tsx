@@ -7,6 +7,14 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { renderIcon } from './data-table-icons';
 import {
+    dataTableDropdownContentClass,
+    dataTableDropdownItemClass,
+    dataTableDropdownLabelClass,
+    dataTableDropdownSeparatorClass,
+    dataTableInputClass,
+    dataTableToolbarButtonClass,
+} from './data-table-styles';
+import {
     DropdownMenu,
     DropdownMenuCheckboxItem,
     DropdownMenuContent,
@@ -206,34 +214,28 @@ export function DataTableFilterButton<TData extends RowData = Record<string, unk
                 <Button
                     variant="outline"
                     size="sm"
-                    className="flex items-center gap-1.5 h-8 px-2.5 text-xs text-foreground hover:bg-accent"
+                    className={dataTableToolbarButtonClass}
                     aria-haspopup="true"
                     aria-expanded={menuOpen}
                     aria-label={`Add ${label} filter`}
                 >
                     {!isActive && (
-                        <>
-                            {filterType === 'date-range' ? (
-                                <span className="shrink-0 text-muted-foreground" aria-hidden="true">
-                                    {renderIcon('calendar')}
-                                </span>
-                            ) : (
-                                <span className="shrink-0">+</span>
-                            )}
-                        </>
+                        <span className="shrink-0 text-muted-foreground" aria-hidden="true">
+                            {renderIcon(filterType === 'date-range' ? 'Calendar' : 'CirclePlus')}
+                        </span>
                     )}
                     {isActive ? activeLabel() : label}
                 </Button>
             </DropdownMenuTrigger>
             {menuOpen && (
-                <DropdownMenuContent className="w-60 p-2" sideOffset={6} align="end">
-                    <DropdownMenuLabel className="px-1 text-xs font-semibold text-muted-foreground">
+                <DropdownMenuContent className={`${dataTableDropdownContentClass} w-60`} sideOffset={6} align="start">
+                    <DropdownMenuLabel className={dataTableDropdownLabelClass}>
                         Add {label} filter
                     </DropdownMenuLabel>
-                    <DropdownMenuSeparator />
+                    <DropdownMenuSeparator className={dataTableDropdownSeparatorClass} />
 
                     {filterType === 'select' && filterOptions.length > 0 && (
-                        <div className="space-y-0.5 p-1 max-h-[200px] overflow-y-auto">
+                        <div className="max-h-[200px] space-y-0.5 overflow-y-auto">
                             {filterOptions.map((option) => (
                                 <DropdownMenuCheckboxItem
                                     key={String(option.value)}
@@ -251,10 +253,8 @@ export function DataTableFilterButton<TData extends RowData = Record<string, unk
                                             onFilterChange(column.id, next.length > 0 ? next : undefined);
                                         }
                                     }}
-                                    className={`flex items-center justify-between gap-2 px-2 py-1 text-xs rounded cursor-pointer ${
-                                        optionSelected(option)
-                                            ? 'bg-primary/10 text-primary font-medium'
-                                            : 'hover:bg-accent'
+                                    className={`${dataTableDropdownItemClass} justify-between gap-2 ${
+                                        optionSelected(option) ? 'bg-accent font-medium' : ''
                                     }`}
                                 >
                                     <span className="flex items-center gap-2 min-w-0">
@@ -274,7 +274,7 @@ export function DataTableFilterButton<TData extends RowData = Record<string, unk
                     )}
 
                     {filterType === 'multi_select' && filterOptions.length > 0 && (
-                        <div className="space-y-0.5 p-1 max-h-[200px] overflow-y-auto">
+                        <div className="max-h-[200px] space-y-0.5 overflow-y-auto">
                             {filterOptions.map((option) => (
                                 <DropdownMenuCheckboxItem
                                     key={String(option.value)}
@@ -283,10 +283,8 @@ export function DataTableFilterButton<TData extends RowData = Record<string, unk
                                         const next = toggleMultiSelect(option.value, checked);
                                         onFilterChange(column.id, next);
                                     }}
-                                    className={`flex items-center justify-between gap-2 px-2 py-1 text-xs rounded cursor-pointer ${
-                                        optionSelected(option)
-                                            ? 'bg-primary/10 text-primary font-medium'
-                                            : 'hover:bg-accent'
+                                    className={`${dataTableDropdownItemClass} justify-between gap-2 ${
+                                        optionSelected(option) ? 'bg-accent font-medium' : ''
                                     }`}
                                     onSelect={(event) => event.preventDefault()}
                                 >
@@ -312,24 +310,24 @@ export function DataTableFilterButton<TData extends RowData = Record<string, unk
                             onValueChange={(value) => {
                                 handleFilterBooleanChange(value === 'true');
                             }}
-                            className="space-y-0.5 p-1"
+                            className="space-y-0.5"
                         >
                             <DropdownMenuRadioItem
                                 value="true"
-                                className={`flex items-center gap-2 px-2 py-1 text-xs rounded cursor-pointer ${
+                                className={`${dataTableDropdownItemClass} ${
                                     filterValueMatchesBoolean(filterValue) === 'true'
-                                        ? 'bg-primary/10 text-primary font-medium'
-                                        : 'hover:bg-accent'
+                                        ? 'bg-accent font-medium'
+                                        : ''
                                 }`}
                             >
                                 <span className="truncate">Yes</span>
                             </DropdownMenuRadioItem>
                             <DropdownMenuRadioItem
                                 value="false"
-                                className={`flex items-center gap-2 px-2 py-1 text-xs rounded cursor-pointer ${
+                                className={`${dataTableDropdownItemClass} ${
                                     filterValueMatchesBoolean(filterValue) === 'false'
-                                        ? 'bg-primary/10 text-primary font-medium'
-                                        : 'hover:bg-accent'
+                                        ? 'bg-accent font-medium'
+                                        : ''
                                 }`}
                             >
                                 <span className="truncate">No</span>
@@ -338,9 +336,9 @@ export function DataTableFilterButton<TData extends RowData = Record<string, unk
                     )}
 
                     {filterType === 'text' && (
-                        <div className="p-1 space-y-1.5">
+                        <div className="space-y-1.5 p-1">
                             <label
-                                className="block text-[11px] font-medium text-muted-foreground"
+                                className="block text-xs font-medium text-muted-foreground"
                                 htmlFor={`toolbar-filter-value-${column.id}`}
                             >
                                 Filter value
@@ -351,18 +349,18 @@ export function DataTableFilterButton<TData extends RowData = Record<string, unk
                                 placeholder={`Filter ${label}...`}
                                 value={typeof filterValue === 'string' ? filterValue : ''}
                                 onChange={handleTextChange}
-                                className="h-7 text-xs"
+                                className={dataTableInputClass}
                             />
                         </div>
                     )}
 
                     {String(filterType) === 'date-range' && (
-                        <div className="p-1 space-y-1.5">
+                        <div className="space-y-1.5 p-1">
                             <div className="flex gap-1">
                                 <div className="flex-1">
                                     <label
                                         htmlFor={`toolbar-filter-from-${column.id}`}
-                                        className="block text-[11px] font-medium text-muted-foreground"
+                                        className="block text-xs font-medium text-muted-foreground"
                                     >
                                         From
                                     </label>
@@ -374,13 +372,13 @@ export function DataTableFilterButton<TData extends RowData = Record<string, unk
                                         onChange={(event) => {
                                             handleFromChange(event.target.value);
                                         }}
-                                        className="h-7 text-xs flex-1"
+                                        className={`${dataTableInputClass} flex-1`}
                                     />
                                 </div>
                                 <div className="flex-1">
                                     <label
                                         htmlFor={`toolbar-filter-to-${column.id}`}
-                                        className="block text-[11px] font-medium text-muted-foreground"
+                                        className="block text-xs font-medium text-muted-foreground"
                                     >
                                         To
                                     </label>
@@ -392,7 +390,7 @@ export function DataTableFilterButton<TData extends RowData = Record<string, unk
                                         onChange={(event) => {
                                             handleToChange(event.target.value);
                                         }}
-                                        className="h-7 text-xs flex-1"
+                                        className={`${dataTableInputClass} flex-1`}
                                     />
                                 </div>
                             </div>
@@ -400,9 +398,9 @@ export function DataTableFilterButton<TData extends RowData = Record<string, unk
                     )}
 
                     {canSearch && (
-                        <div className="p-1 space-y-1.5">
+                        <div className="space-y-1.5 p-1">
                             <label
-                                className="block text-[11px] font-medium text-muted-foreground"
+                                className="block text-xs font-medium text-muted-foreground"
                                 htmlFor={`toolbar-column-search-${column.id}`}
                             >
                                 Search {label}
@@ -414,16 +412,16 @@ export function DataTableFilterButton<TData extends RowData = Record<string, unk
                                 onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
                                     handleColumnSearchChange(event.target.value)
                                 }
-                                className="h-7 text-xs"
+                                className={dataTableInputClass}
                             />
                         </div>
                     )}
 
-                    <DropdownMenuSeparator />
+                    <DropdownMenuSeparator className={dataTableDropdownSeparatorClass} />
                     {isActive && (
                         <DropdownMenuItem
                             onClick={handleClear}
-                            className="text-xs text-destructive hover:bg-destructive/10 cursor-pointer font-medium px-2 py-1 rounded"
+                            className={`${dataTableDropdownItemClass} font-medium text-destructive hover:bg-destructive/10 hover:text-destructive`}
                         >
                             Clear filter
                         </DropdownMenuItem>

@@ -3,6 +3,11 @@
 import type { RowSelectionState } from '@tanstack/react-table';
 import { Button } from '@/components/ui/button';
 import {
+    dataTableButtonClass,
+    dataTableDropdownContentClass,
+    dataTableDropdownItemClass,
+} from './data-table-styles';
+import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
@@ -39,7 +44,7 @@ export function DataTableBulkActions({
                 <Button
                     variant="destructive"
                     size="sm"
-                    className="h-8 gap-2 text-xs text-foreground hover:bg-destructive/10"
+                    className={dataTableButtonClass('destructive', 'sm')}
                 >
                     <span className="font-medium">{selectedIds.length} selected</span>
                     <svg
@@ -56,12 +61,12 @@ export function DataTableBulkActions({
                     </svg>
                 </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent className="w-48 p-2" sideOffset={6} align="end">
+            <DropdownMenuContent className={`${dataTableDropdownContentClass} w-48`} sideOffset={6} align="end">
                 {actions.map((action) => (
                     <DropdownMenuItem
                         key={action.name}
                         onClick={() => onBulkAction(action.name, selectedIds)}
-                        className="text-xs cursor-pointer hover:bg-accent rounded-sm px-2 py-1"
+                        className={dataTableDropdownItemClass}
                     >
                         {action.label}
                     </DropdownMenuItem>

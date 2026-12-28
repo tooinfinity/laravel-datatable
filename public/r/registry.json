@@ -70,6 +70,16 @@
           "target": "@components/data-table/use-data-table.ts"
         },
         {
+          "path": "packages/react/src/data-table/data-table-styles.ts",
+          "type": "registry:lib",
+          "target": "@components/data-table/data-table-styles.ts"
+        },
+        {
+          "path": "packages/react/src/data-table/data-table-checkbox.tsx",
+          "type": "registry:component",
+          "target": "@components/data-table/data-table-checkbox.tsx"
+        },
+        {
           "path": "packages/react/src/data-table/endpoint-query-merge.ts",
           "type": "registry:lib",
           "target": "@components/data-table/endpoint-query-merge.ts"

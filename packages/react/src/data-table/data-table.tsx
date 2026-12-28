@@ -23,7 +23,12 @@ import { DataTableToolbar } from './data-table-toolbar';
 import { DataTablePagination } from './data-table-pagination';
 import { DataTableColumnHeader } from './data-table-column-header';
 import { DataTableEmpty } from './data-table-empty';
-import { useDataTable, DATA_TABLE_ACTIONS_COLUMN_ID } from './use-data-table';
+import {
+    useDataTable,
+    DATA_TABLE_ACTIONS_COLUMN_ID,
+    DATA_TABLE_SELECTION_COLUMN_ID,
+} from './use-data-table';
+import { dataTableTableContainerClass } from './data-table-styles';
 
 export interface DataTableProps<TData extends RowData> {
     data: DataTableResponse<TData>;
@@ -83,7 +88,7 @@ const DataTableComponent = forwardRef<HTMLTableElement, DataTableProps<Record<st
             empty,
             rowKey,
             onRowClick,
-            enableRowSelection,
+            enableRowSelection = true,
             onRowSelectionChange,
             onBulkAction,
             visitOptions,
@@ -167,11 +172,14 @@ const DataTableComponent = forwardRef<HTMLTableElement, DataTableProps<Record<st
                 >
                     {toolbar}
                 </DataTableToolbar>
-                <div className="w-full overflow-x-auto">
+                <div className={dataTableTableContainerClass}>
                     <Table ref={ref} className="w-full caption-bottom text-sm" aria-busy={isLoading} {...props}>
                         <TableHeader>
                             {table.getHeaderGroups().map((headerGroup) => (
-                                <TableRow key={headerGroup.id} className="border-b">
+                                <TableRow
+                                    key={headerGroup.id}
+                                    className="border-b border-border hover:bg-transparent"
+                                >
                                     {headerGroup.headers.map((header) => (
                                         <DataTableColumnHeader
                                             key={header.id}
@@ -185,10 +193,13 @@ const DataTableComponent = forwardRef<HTMLTableElement, DataTableProps<Record<st
                         <TableBody>
                             {isLoading ? (
                                 Array.from({ length: skeletonRows }).map((_, rowIndex) => (
-                                    <TableRow key={`skeleton-${rowIndex}`}>
+                                    <TableRow
+                                        key={`skeleton-${rowIndex}`}
+                                        className="border-b border-border last:border-0"
+                                    >
                                         {Array.from({ length: visibleColumnCount }).map((__, cellIndex) => (
-                                            <TableCell key={cellIndex} className="px-4 py-2 align-middle">
-                                                <Skeleton className="h-4 w-full" />
+                                            <TableCell key={cellIndex} className="px-4 py-3 align-middle">
+                                                <Skeleton className="h-4 w-full animate-pulse rounded-md bg-muted" />
                                             </TableCell>
                                         ))}
                                     </TableRow>
@@ -230,15 +241,21 @@ const DataTableComponent = forwardRef<HTMLTableElement, DataTableProps<Record<st
                                         }
                                         className={
                                             onRowClick
-                                                ? 'cursor-pointer transition-colors hover:bg-accent data-[state=selected]:bg-accent focus-visible:bg-accent'
-                                                : 'transition-colors hover:bg-accent data-[state=selected]:bg-accent focus-visible:bg-accent'
+                                                ? 'cursor-pointer border-b border-border transition-colors last:border-0 hover:bg-muted/50 data-[state=selected]:bg-muted focus-visible:bg-muted/50 focus-visible:outline-none'
+                                                : 'border-b border-border transition-colors last:border-0 hover:bg-muted/50 data-[state=selected]:bg-muted'
                                         }
                                     >
                                         {row.getVisibleCells().map((cell) => {
                                             return (
                                                 <TableCell
                                                     key={cell.id}
-                                                    className="px-4 py-2 align-middle text-left truncate"
+                                                    className={
+                                                        cell.column.id === DATA_TABLE_SELECTION_COLUMN_ID
+                                                            ? 'w-10 px-2 py-3 align-middle text-left'
+                                                            : cell.column.id === DATA_TABLE_ACTIONS_COLUMN_ID
+                                                              ? 'w-12 px-3 py-3 align-middle text-left'
+                                                              : 'px-4 py-3 align-middle text-left truncate'
+                                                    }
                                                     onClick={
                                                         cell.column.id === DATA_TABLE_ACTIONS_COLUMN_ID
                                                             ? (e) => e.stopPropagation()

@@ -687,7 +687,8 @@ describe('DataTable customization', () => {
 
         const emptyRow = screen.getByText('No results found').closest('tr')!;
         const cell = emptyRow.querySelector('td')!;
-        expect(cell.getAttribute('colspan')).toBe('2');
+        // Remaining visible columns: ID, Name, and the default selection column.
+        expect(cell.getAttribute('colspan')).toBe('3');
     });
 
     it('does not trigger onRowClick when pressing Enter on a nested action button', () => {
@@ -990,7 +991,8 @@ describe('DataTable column alignment', () => {
         );
 
         const headers = screen.getAllByRole('columnheader');
-        expect(headers).toHaveLength(4);
+        // Three server columns, the default selection column, and the client-only column.
+        expect(headers).toHaveLength(5);
         headers.forEach((header) => {
             expect(header).toHaveClass('text-left');
         });

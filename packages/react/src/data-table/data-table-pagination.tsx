@@ -1,7 +1,8 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { renderIcon } from './data-table-icons';
+import { dataTableIconButtonClass } from './data-table-styles';
 
 import type { DataTableMeta } from './types';
 
@@ -47,8 +48,8 @@ export function DataTablePagination({
     const selected = typeof selectedCount === 'number' ? selectedCount : 0;
 
     return (
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 px-2 py-4 text-xs">
-            <div className="text-muted-foreground order-2 sm:order-1" role="status" aria-live="polite">
+        <div className="flex flex-col items-center justify-between gap-4 px-1 text-xs sm:flex-row">
+            <div className="order-2 text-muted-foreground sm:order-1" role="status" aria-live="polite">
                 {selected > 0 ? (
                     totalItems === 0 ? (
                         <span>{selected} row(s) selected.</span>
@@ -62,76 +63,81 @@ export function DataTablePagination({
                 )}
             </div>
             <nav aria-label="Pagination" className="order-1 sm:order-2">
-                <div className="flex flex-wrap items-center gap-2 sm:gap-4">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm sm:gap-x-6">
                     {onPerPageChange && effectivePerPageOptions.length > 0 && (
-                        <div className="flex items-center gap-2">
-                            <label htmlFor="per-page" className="text-muted-foreground whitespace-nowrap">
+                        <div className="flex items-center gap-2.5">
+                            <label
+                                htmlFor="per-page"
+                                className="whitespace-nowrap font-medium text-foreground"
+                            >
                                 Rows per page
                             </label>
-                            <Select
-                                value={String(perPage)}
-                                onValueChange={(value: string) => onPerPageChange(Number(value))}
-                            >
-                                <SelectTrigger id="per-page" aria-label="Rows per page" className="h-8 w-[72px]">
-                                    <SelectValue placeholder={String(perPage)} />
-                                </SelectTrigger>
-                                <SelectContent side="top">
+                            <div className="relative inline-flex items-center">
+                                <select
+                                    id="per-page"
+                                    aria-label="Rows per page"
+                                    value={String(perPage)}
+                                    onChange={(event) => onPerPageChange(Number(event.target.value))}
+                                    className="h-8 w-20 cursor-pointer appearance-none rounded-lg border border-input bg-background pl-3 pr-8 text-sm font-medium text-foreground shadow-xs transition-colors focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
+                                >
                                     {effectivePerPageOptions.map((option) => (
-                                        <SelectItem key={String(option)} value={String(option)}>
+                                        <option key={String(option)} value={String(option)}>
                                             {option}
-                                        </SelectItem>
+                                        </option>
                                     ))}
-                                </SelectContent>
-                            </Select>
+                                </select>
+                                <span
+                                    className="pointer-events-none absolute right-2.5 inline-flex items-center text-muted-foreground"
+                                    aria-hidden="true"
+                                >
+                                    {renderIcon('ChevronDown')}
+                                </span>
+                            </div>
                         </div>
                     )}
-                    <div className="flex items-center justify-center whitespace-nowrap">
+                    <div className="whitespace-nowrap font-medium text-foreground">
                         Page {displayPage} of {pageCount}
                     </div>
                     <div className="flex items-center gap-1">
                         <Button
                             variant="outline"
-                            size="sm"
-                            className="h-8 w-8 p-0 disabled:opacity-50"
+                            size="icon"
+                            className={dataTableIconButtonClass}
                             onClick={() => onPageChange(1)}
                             disabled={displayPage <= 1}
                             aria-label="First page"
                         >
-                            <span className="sr-only">First</span>
-                            ««
+                            {renderIcon('ChevronsLeft')}
                         </Button>
                         <Button
                             variant="outline"
-                            size="sm"
-                            className="h-8 w-8 p-0 disabled:opacity-50"
+                            size="icon"
+                            className={dataTableIconButtonClass}
                             onClick={() => onPageChange(displayPage - 1)}
                             disabled={displayPage <= 1}
                             aria-label="Previous page"
                         >
-                            <span className="sr-only">Previous</span>
-                            «
+                            {renderIcon('ChevronLeft')}
                         </Button>
                         <Button
                             variant="outline"
-                            size="sm"
-                            className="h-8 w-8 p-0 disabled:opacity-50"
+                            size="icon"
+                            className={dataTableIconButtonClass}
                             onClick={() => onPageChange(displayPage + 1)}
                             disabled={displayPage >= pageCount}
                             aria-label="Next page"
                         >
-                            <span className="sr-only">Next</span>
-                            »
+                            {renderIcon('ChevronRight')}
                         </Button>
                         <Button
                             variant="outline"
-                            size="sm"
-                            className="h-8 w-8 p-0 disabled:opacity-50"
+                            size="icon"
+                            className={dataTableIconButtonClass}
                             onClick={() => onPageChange(pageCount)}
                             disabled={displayPage >= pageCount}
                             aria-label="Last page"
                         >
-                            <span className="sr-only">Last</span>
-                            »»
+                            {renderIcon('ChevronsRight')}
                         </Button>
                     </div>
                 </div>

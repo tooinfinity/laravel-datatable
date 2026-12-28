@@ -32,7 +32,7 @@ import type {
 import { dataTableFeatures, type DataTableFeatures } from './table-features';
 import { defaultCellFormatter } from './cell-formatters';
 import { badgeCell, statusCell, priorityCell } from './data-table-cells';
-import { Checkbox } from '@/components/ui/checkbox';
+import { DataTableCheckbox } from './data-table-checkbox';
 import {
     DEFAULT_QUERY_KEYS,
     getPendingEndpointDataProps,
@@ -86,35 +86,24 @@ function isDevelopmentEnvironment(): boolean {
 /**
  * Header "select all" checkbox for the row selection column.
  *
- * Renders a plain input (rather than the shadcn Checkbox shim) so the
- * indeterminate state can be set directly on the DOM element — the shim does
- * not forward refs, and `indeterminate` is a property, not an attribute.
+ * Uses the package-owned checkbox so the indeterminate state can be set
+ * directly on the DOM element.
  */
 function HeaderSelectionCheckbox<TData extends RowData>({
     table,
 }: {
     table: Table<DataTableFeatures, TData>;
 }): React.ReactNode {
-    const ref = useRef<HTMLInputElement>(null);
     const isAllSelected = table.getIsAllPageRowsSelected();
     const isSomeSelected = table.getIsSomePageRowsSelected();
-
-    useEffect(() => {
-        if (ref.current) {
-            ref.current.indeterminate = isSomeSelected && !isAllSelected;
-        }
-    }, [isSomeSelected, isAllSelected]);
-
     const canSelectAny = table.getRowModel().rows.some((row) => row.getCanSelect?.());
 
-    return React.createElement('input', {
-        ref,
-        type: 'checkbox',
+    return React.createElement(DataTableCheckbox, {
         checked: isAllSelected,
-        onChange: table.getToggleAllPageRowsSelectedHandler(),
+        indeterminate: isSomeSelected && !isAllSelected,
+        onCheckedChange: (checked: boolean) => table.toggleAllPageRowsSelected(checked),
         disabled: !canSelectAny,
         'aria-label': 'Select all',
-        className: 'shrink-0',
     });
 }
 
@@ -316,15 +305,11 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
                 id: DATA_TABLE_SELECTION_COLUMN_ID,
                 header: ({ table }) => React.createElement(HeaderSelectionCheckbox<TData>, { table }),
                 cell: ({ row }) =>
-                    React.createElement(Checkbox, {
+                    React.createElement(DataTableCheckbox, {
                         checked: row.getIsSelected(),
-                        onCheckedChange: (checked: boolean) =>
-                            // The TanStack handler reads `event.target.checked`,
-                            // so pass a minimal event carrying the next state.
-                            row.getToggleSelectedHandler()({ target: { checked } }),
+                        onCheckedChange: (checked: boolean) => row.toggleSelected(checked),
                         disabled: !row.getCanSelect?.(),
                         'aria-label': 'Select row',
-                        className: 'shrink-0',
                     }),
                 enableSorting: false,
                 enableGlobalFilter: false,

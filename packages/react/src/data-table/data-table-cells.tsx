@@ -18,7 +18,7 @@ export function badgeCell<TData extends RowData>(
     const value = info.getValue();
 
     return (
-        <span className="inline-flex items-center rounded-full border border-muted-foreground bg-muted px-2 py-0.5 text-xs text-muted-foreground leading-none shrink-0">
+        <span className="inline-flex items-center rounded-full border border-border bg-background px-2 py-0.5 text-xs leading-none text-muted-foreground shrink-0">
             {displayValue(value)}
         </span>
     );
@@ -45,7 +45,7 @@ export function statusCell<TData extends RowData>(
     const icon = renderIcon(STATUS_ICONS[iconKey(value)]);
 
     return (
-        <span className="flex items-center gap-1.5 text-sm">
+        <span className="inline-flex items-center gap-1 rounded-full border border-border bg-background px-2 py-0.5 text-xs leading-none text-foreground">
             {icon && (
                 <span className="shrink-0 text-muted-foreground" aria-hidden="true">
                     {icon}
@@ -69,7 +69,7 @@ export function priorityCell<TData extends RowData>(
     const icon = renderIcon(PRIORITY_ICONS[iconKey(value)]);
 
     return (
-        <span className="flex items-center gap-1.5 text-sm">
+        <span className="inline-flex items-center gap-1 rounded-full border border-border bg-background px-2 py-0.5 text-xs leading-none text-foreground">
             {icon && (
                 <span className="shrink-0 text-muted-foreground" aria-hidden="true">
                     {icon}

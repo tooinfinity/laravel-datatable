@@ -1,6 +1,6 @@
 'use client';
 
-import React, { type ReactNode, useId, useMemo, useState } from 'react';
+import React, { type ReactNode, useMemo, useState } from 'react';
 import type { Column, ReactTable, RowData, RowSelectionState } from '@tanstack/react-table';
 import type { DataTableColumnMeta, DataTableFeatures } from './table-features';
 import { DataTableSearch } from './data-table-search';
@@ -21,6 +21,14 @@ import {
     DropdownMenuLabel,
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
+import {
+    dataTableDropdownContentClass,
+    dataTableDropdownItemClass,
+    dataTableDropdownLabelClass,
+    dataTableDropdownSeparatorClass,
+    dataTableInputClass,
+    dataTableToolbarButtonClass,
+} from './data-table-styles';
 
 export interface DataTableToolbarProps<TData extends RowData = Record<string, unknown>> {
     /** The TanStack table instance (used to derive filterable columns). */
@@ -87,30 +95,10 @@ export function DataTableToolbar<TData extends RowData = Record<string, unknown>
         );
     }, [table]);
 
-    const searchableColumns = useMemo<Column<DataTableFeatures, TData, unknown>[]>(() => {
-        if (!table) {
-            return [];
-        }
-        return table.getAllLeafColumns().filter(
-            (column: Column<DataTableFeatures, TData, unknown>) =>
-                (column.columnDef.meta as DataTableColumnMeta | undefined)?.searchable === true
-        );
-    }, [table]);
-
-    const filterableColumnIds = new Set(filterableColumns.map((column) => column.id));
-    // Searchable columns that are not filterable have no filter button, so they
-    // still need a visible column-search control and a way to clear it.
-    const searchableOnlyColumns = searchableColumns.filter(
-        (column) => !filterableColumnIds.has(column.id)
-    );
-
     const hasSelection = Object.values(rowSelection).some((selected) => selected === true);
-    // Instance-specific prefix so column-search input/label ids do not collide
-    // when more than one table is rendered on the same page.
-    const id = useId();
 
     return (
-        <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2">
+        <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 px-1">
             <div className="flex items-center gap-2 flex-1 min-w-0 flex-wrap">
                 <DataTableSearch
                     value={search}
@@ -131,43 +119,6 @@ export function DataTableToolbar<TData extends RowData = Record<string, unknown>
                             onFilterChange={onFilterChange}
                             onClearFilter={onClearFilter}
                         />
-                    );
-                })}
-                {searchableOnlyColumns.map((column) => {
-                    const label =
-                        typeof column.columnDef.header === 'string'
-                            ? (column.columnDef.header as string)
-                            : column.id;
-                    const value = columnSearches[column.id] ?? '';
-                    return (
-                        <div key={column.id} className="flex items-center gap-1.5">
-                            <label
-                                className="block text-[11px] font-medium text-muted-foreground"
-                                htmlFor={`${id}-column-search-${column.id}`}
-                            >
-                                Search {label}
-                            </label>
-                            <Input
-                                id={`${id}-column-search-${column.id}`}
-                                placeholder={`Search ${label}...`}
-                                value={value}
-                                onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
-                                    onColumnSearchChange(column.id, event.target.value)
-                                }
-                                className="h-7 text-xs w-32"
-                            />
-                            {value !== '' && (
-                                <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={() => onColumnSearchChange(column.id, '')}
-                                    className="h-6 w-6 p-0 text-xs"
-                                    aria-label={`Clear ${label} search`}
-                                >
-                                    ×
-                                </Button>
-                            )}
-                        </div>
                     );
                 })}
                 {children}
@@ -334,7 +285,7 @@ export function DataTableFilterChip({
                 <Button
                     variant="outline"
                     size="sm"
-                    className="h-8 px-2.5 text-xs gap-1.5 text-foreground hover:bg-accent"
+                    className={dataTableToolbarButtonClass}
                     aria-haspopup="true"
                     aria-expanded={menuOpen}
                 >
@@ -342,16 +293,16 @@ export function DataTableFilterChip({
                 </Button>
             </DropdownMenuTrigger>
             {menuOpen && (
-                <DropdownMenuContent className="w-60 p-2" align="end" sideOffset={6}>
-                    <DropdownMenuLabel className="px-1 text-xs font-semibold text-muted-foreground">
+                <DropdownMenuContent className={`${dataTableDropdownContentClass} w-60`} align="end" sideOffset={6}>
+                    <DropdownMenuLabel className={dataTableDropdownLabelClass}>
                         Filter {label}
                     </DropdownMenuLabel>
-                    <DropdownMenuSeparator />
+                    <DropdownMenuSeparator className={dataTableDropdownSeparatorClass} />
 
                     {canSearch && (
-                        <div className="p-1 space-y-1.5">
+                        <div className="space-y-1.5 p-1">
                             <label
-                                className="block text-[11px] font-medium text-muted-foreground"
+                                className="block text-xs font-medium text-muted-foreground"
                                 htmlFor={`toolbar-column-search-${columnId}`}
                             >
                                 Search {label}
@@ -363,13 +314,13 @@ export function DataTableFilterChip({
                                     handleColumnSearchChange(event.target.value)
                                 }
                                 value={searchValue}
-                                className="h-7 text-xs"
+                                className={dataTableInputClass}
                             />
                         </div>
                     )}
 
                     {canFilter && filterType === 'select' && filterOptions.length > 0 && (
-                        <div className="space-y-0.5 p-1 max-h-[200px] overflow-y-auto">
+                        <div className="max-h-[200px] space-y-0.5 overflow-y-auto p-1">
                             {filterOptions.map((option) => (
                                 <DropdownMenuCheckboxItem
                                     key={option.value}
@@ -377,10 +328,10 @@ export function DataTableFilterChip({
                                     onCheckedChange={(checked) => {
                                         handleFilterCheckboxChange(option.value, checked);
                                     }}
-                                    className={`flex items-center gap-2 px-2 py-1 text-xs rounded cursor-pointer ${
+                                    className={`${dataTableDropdownItemClass} ${
                                         filterValueMatches(filterValue, option.value)
-                                            ? 'bg-primary/10 text-primary font-medium'
-                                            : 'hover:bg-accent'
+                                            ? 'bg-accent font-medium'
+                                            : ''
                                     }`}
                                 >
                                     <span className="truncate">{option.label}</span>
@@ -390,7 +341,7 @@ export function DataTableFilterChip({
                     )}
 
                     {canFilter && filterType === 'multi_select' && filterOptions.length > 0 && (
-                        <div className="space-y-0.5 p-1 max-h-[200px] overflow-y-auto">
+                        <div className="max-h-[200px] space-y-0.5 overflow-y-auto p-1">
                             {filterOptions.map((option) => (
                                 <DropdownMenuCheckboxItem
                                     key={option.value}
@@ -399,10 +350,10 @@ export function DataTableFilterChip({
                                     onCheckedChange={(checked) => {
                                         handleMultiSelectCheckboxChange(option.value, checked);
                                     }}
-                                    className={`flex items-center gap-2 px-2 py-1 text-xs rounded cursor-pointer ${
+                                    className={`${dataTableDropdownItemClass} ${
                                         filterValueMatches(filterValue, option.value)
-                                            ? 'bg-primary/10 text-primary font-medium'
-                                            : 'hover:bg-accent'
+                                            ? 'bg-accent font-medium'
+                                            : ''
                                     }`}
                                 >
                                     <span className="truncate">{option.label}</span>
@@ -421,20 +372,20 @@ export function DataTableFilterChip({
                         >
                             <DropdownMenuRadioItem
                                 value="true"
-                                className={`flex items-center gap-2 px-2 py-1 text-xs rounded cursor-pointer ${
+                                className={`${dataTableDropdownItemClass} ${
                                     filterValueMatchesBoolean(filterValue) === 'true'
-                                        ? 'bg-primary/10 text-primary font-medium'
-                                        : 'hover:bg-accent'
+                                        ? 'bg-accent font-medium'
+                                        : ''
                                 }`}
                             >
                                 <span className="truncate">Yes</span>
                             </DropdownMenuRadioItem>
                             <DropdownMenuRadioItem
                                 value="false"
-                                className={`flex items-center gap-2 px-2 py-1 text-xs rounded cursor-pointer ${
+                                className={`${dataTableDropdownItemClass} ${
                                     filterValueMatchesBoolean(filterValue) === 'false'
-                                        ? 'bg-primary/10 text-primary font-medium'
-                                        : 'hover:bg-accent'
+                                        ? 'bg-accent font-medium'
+                                        : ''
                                 }`}
                             >
                                 <span className="truncate">No</span>
@@ -443,9 +394,9 @@ export function DataTableFilterChip({
                     )}
 
                     {canFilter && filterType === 'text' && (
-                        <div className="p-1 space-y-1.5">
+                        <div className="space-y-1.5 p-1">
                             <label
-                                className="block text-[11px] font-medium text-muted-foreground"
+                                className="block text-xs font-medium text-muted-foreground"
                                 htmlFor={`toolbar-filter-value-${columnId}`}
                             >
                                 Filter value
@@ -458,15 +409,15 @@ export function DataTableFilterChip({
                                 onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
                                     handleFilterTextChange(event.target.value)
                                 }
-                                className="h-7 text-xs"
+                                className={dataTableInputClass}
                             />
                         </div>
                     )}
 
-                    <DropdownMenuSeparator />
+                    <DropdownMenuSeparator className={dataTableDropdownSeparatorClass} />
                     <DropdownMenuItem
                         onClick={handleClearFilter}
-                        className="text-xs text-destructive hover:bg-destructive/10 cursor-pointer font-medium px-2 py-1 rounded"
+                        className={`${dataTableDropdownItemClass} font-medium text-destructive hover:bg-destructive/10 hover:text-destructive`}
                     >
                         Clear filter
                     </DropdownMenuItem>

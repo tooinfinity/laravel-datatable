@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { Input } from '@/components/ui/input';
+import { dataTableInputClass } from './data-table-styles';
 
 export interface DataTableSearchProps {
     /** Current global search value. */
@@ -31,7 +32,7 @@ export function DataTableSearch({
             placeholder={placeholder}
             value={value}
             onChange={(event: React.ChangeEvent<HTMLInputElement>) => onChange(event.target.value)}
-            className="h-8 w-full min-w-[150px] sm:w-[200px] lg:w-[250px]"
+            className={`${dataTableInputClass} w-full min-w-[180px] sm:w-[224px]`}
             aria-label={ariaLabel}
         />
     );

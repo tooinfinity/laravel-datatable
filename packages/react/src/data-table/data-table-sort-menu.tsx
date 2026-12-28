@@ -3,6 +3,15 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import type { RowData, SortingState, Table } from '@tanstack/react-table';
 import type { DataTableFeatures } from './table-features';
+import { renderIcon } from './data-table-icons';
+import {
+    dataTableButtonClass,
+    dataTableDropdownContentClass,
+    dataTableDropdownItemClass,
+    dataTableDropdownLabelClass,
+    dataTableDropdownSeparatorClass,
+    dataTableToolbarButtonClass,
+} from './data-table-styles';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -30,10 +39,10 @@ interface SortEntry {
 }
 
 function sortDirectionIcon(direction: 'asc' | 'desc'): React.ReactNode {
-    return direction === 'asc' ? (
-        <span className="text-xs" aria-hidden="true">↑</span>
-    ) : (
-        <span className="text-xs" aria-hidden="true">↓</span>
+    return (
+        <span className="inline-flex text-muted-foreground" aria-hidden="true">
+            {renderIcon(direction === 'asc' ? 'ArrowUp' : 'ArrowDown')}
+        </span>
     );
 }
 
@@ -166,18 +175,18 @@ export function DataTableSortMenu<TData extends RowData = Record<string, unknown
                 <Button
                     variant="outline"
                     size="sm"
-                    className="flex items-center gap-1.5 h-8 px-2.5 text-xs text-foreground hover:bg-accent"
+                    className={dataTableToolbarButtonClass}
                     aria-haspopup="true"
                     aria-expanded={menuOpen}
                     aria-label={`Sort (${activeSorts.length} active)`}
                 >
-                    <span className="shrink-0" aria-hidden="true">
-                        {activeSorts.length > 0 ? '↕' : '↕'}
+                    <span className="shrink-0 text-muted-foreground" aria-hidden="true">
+                        {renderIcon('ArrowDownUp')}
                     </span>
-                    Sort
+                    <span>Sort</span>
                     {activeSorts.length > 0 && (
                         <span
-                            className="ml-1.5 shrink-0 h-5 min-w-5 rounded bg-primary px-1.5 text-[10px] text-primary-foreground font-bold leading-none"
+                            className="ml-0.5 inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-muted px-1.5 text-xs font-medium leading-none text-foreground"
                             aria-label={`${activeSorts.length} active sorts`}
                         >
                             {activeSorts.length}
@@ -186,25 +195,25 @@ export function DataTableSortMenu<TData extends RowData = Record<string, unknown
                 </Button>
             </DropdownMenuTrigger>
             {menuOpen && (
-                <DropdownMenuContent className="w-64 p-2" sideOffset={6} align="end">
-                    <DropdownMenuLabel className="px-1 text-xs font-semibold text-muted-foreground">
+                <DropdownMenuContent className={`${dataTableDropdownContentClass} w-64`} sideOffset={6} align="end">
+                    <DropdownMenuLabel className={dataTableDropdownLabelClass}>
                         Sorting
                     </DropdownMenuLabel>
-                    <DropdownMenuSeparator />
+                    <DropdownMenuSeparator className={dataTableDropdownSeparatorClass} />
 
                     {activeSorts.length === 0 ? (
                         <div className="px-1 py-1 text-xs text-muted-foreground text-center">
                             No active sorts
                         </div>
                     ) : (
-                        <div className="space-y-0.5 p-1 max-h-[300px] overflow-y-auto">
+                        <div className="max-h-[300px] space-y-0.5 overflow-y-auto p-1">
                             {activeSorts.map((entry, position) => {
                                 const canMoveUp = position > 0;
                                 const canMoveDown = position < activeSorts.length - 1;
                                 return (
                                     <div
                                         key={entry.column}
-                                        className="flex items-center gap-2 px-2 py-1.5 rounded-sm hover:bg-accent cursor-default"
+                                        className="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-accent"
                                     >
                                         <span className="shrink-0 w-4 text-[10px] text-muted-foreground font-medium">
                                             {position + 1}
@@ -214,7 +223,7 @@ export function DataTableSortMenu<TData extends RowData = Record<string, unknown
                                         <Button
                                             variant="ghost"
                                             size="sm"
-                                            className="h-6 w-6 p-0 text-xs"
+                                            className={dataTableButtonClass('ghost', 'icon', 'h-7 w-7 text-muted-foreground')}
                                             onClick={() => handleRemoveSort(entry.column)}
                                             aria-label={`Remove ${entry.label} sort`}
                                         >
@@ -224,22 +233,22 @@ export function DataTableSortMenu<TData extends RowData = Record<string, unknown
                                             <Button
                                                 variant="ghost"
                                                 size="sm"
-                                                className="h-6 w-6 p-0 text-xs"
+                                                className={dataTableButtonClass('ghost', 'icon', 'h-7 w-7 text-muted-foreground')}
                                                 onClick={() => handleMoveSort(position, position - 1)}
                                                 aria-label="Move sort up"
                                             >
-                                                ↑
+                                                {renderIcon('ChevronUp')}
                                             </Button>
                                         )}
                                         {canMoveDown && (
                                             <Button
                                                 variant="ghost"
                                                 size="sm"
-                                                className="h-6 w-6 p-0 text-xs"
+                                                className={dataTableButtonClass('ghost', 'icon', 'h-7 w-7 text-muted-foreground')}
                                                 onClick={() => handleMoveSort(position, position + 1)}
                                                 aria-label="Move sort down"
                                             >
-                                                ↓
+                                                {renderIcon('ChevronDown')}
                                             </Button>
                                         )}
                                     </div>
@@ -248,18 +257,18 @@ export function DataTableSortMenu<TData extends RowData = Record<string, unknown
                         </div>
                     )}
 
-                    <DropdownMenuSeparator />
+                    <DropdownMenuSeparator className={dataTableDropdownSeparatorClass} />
 
                     {availableColumns.length > 0 && !isAtLimit && (
-                        <div className="space-y-0.5 p-1 max-h-[200px] overflow-y-auto">
-                            <DropdownMenuLabel className="px-1 text-[10px] font-semibold text-muted-foreground">
+                        <div className="max-h-[200px] space-y-0.5 overflow-y-auto p-1">
+                            <DropdownMenuLabel className="px-2 py-1.5 text-xs font-medium text-muted-foreground">
                                 Add sort
                             </DropdownMenuLabel>
                             {availableColumns.map((col) => (
                                 <DropdownMenuItem
                                     key={col.id}
                                     onClick={() => handleAddSort(col.id)}
-                                    className="text-xs cursor-pointer hover:bg-accent rounded-sm px-2 py-1"
+                                    className={dataTableDropdownItemClass}
                                 >
                                     {col.label}
                                 </DropdownMenuItem>

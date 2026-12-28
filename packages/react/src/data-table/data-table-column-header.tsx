@@ -2,8 +2,9 @@
 
 import { type Column, type Header, type RowData, flexRender } from '@tanstack/react-table';
 import type { DataTableFeatures } from './table-features';
-import { Button } from '@/components/ui/button';
 import { TableHead } from '@/components/ui/table';
+import { renderIcon } from './data-table-icons';
+import { DATA_TABLE_SELECTION_COLUMN_ID } from './use-data-table';
 
 interface DataTableColumnHeaderProps<TData extends RowData> {
     header: Header<DataTableFeatures, TData, unknown>;
@@ -53,15 +54,37 @@ export function DataTableColumnHeader<TData extends RowData>({
         ? `Sort by ${headerTitle}, ${priorityText}currently ${currentState}. ${nextActionText}`
         : headerTitle;
 
+    // The selection column is a narrow checkbox gutter.
+    if (column.id === DATA_TABLE_SELECTION_COLUMN_ID) {
+        return (
+            <TableHead
+                className="h-10 w-10 px-2 py-2 text-left align-middle"
+                scope="col"
+            >
+                <div className="flex items-center justify-start">
+                    {flexRender(column.columnDef.header!, header.getContext())}
+                </div>
+            </TableHead>
+        );
+    }
+
     // All columns are left-aligned per the design (numeric columns included).
     // Alignment metadata is retained for backward compatibility but no longer
     // drives visual alignment.
     const sorted = isSorted !== false;
-    const textColor = sorted ? 'text-foreground' : 'text-muted-foreground';
+    const textColor = sorted ? 'text-foreground' : 'text-foreground';
+    const iconName = isSorted === 'asc'
+        ? 'ChevronUp'
+        : isSorted === 'desc'
+            ? 'ChevronDown'
+            : 'ChevronsUpDown';
+    // Keep the unicode glyph as hidden text for backwards-compatible queries,
+    // while the visible indicator is the chevron icon.
+    const arrowGlyph = isSorted === 'asc' ? '↑' : isSorted === 'desc' ? '↓' : '↕';
 
     return (
         <TableHead
-            className={`px-4 py-3 text-left align-middle font-medium ${textColor}`}
+            className={`h-10 px-4 py-2 text-left align-middle font-medium ${textColor}`}
             scope="col"
             aria-sort={
                 // Apply aria-sort to the primary sorted column only. Omit the
@@ -78,24 +101,29 @@ export function DataTableColumnHeader<TData extends RowData>({
         >
             <div className="flex items-center gap-1 min-w-0 justify-start">
                 {canSort ? (
-                    <Button
-                        variant="ghost"
-                        size="sm"
+                    <button
+                        type="button"
                         onClick={(event) => toggleSorting?.(event)}
-                        className="-ml-3 h-8 text-xs font-medium hover:bg-accent data-[state=open]:bg-accent"
+                        className={`-mx-2 inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-md px-2 text-sm font-medium transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 ${textColor}`}
                         aria-label={ariaLabel}
                     >
-                        <span className={`truncate ${textColor}`}>{flexRender(column.columnDef.header!, header.getContext())}</span>
-                        {isSorted === 'asc' ? (
-                            <span className={`ml-1 text-xs ${textColor}`} aria-hidden="true">↑</span>
-                        ) : isSorted === 'desc' ? (
-                            <span className={`ml-1 text-xs ${textColor}`} aria-hidden="true">↓</span>
-                        ) : (
-                            <span className="ml-1 text-xs text-muted-foreground/60" aria-hidden="true">↕</span>
-                        )}
-                    </Button>
+                        <span className={`truncate ${textColor}`}>
+                            {flexRender(column.columnDef.header!, header.getContext())}
+                        </span>
+                        <span
+                            className={`ml-0.5 inline-flex shrink-0 items-center ${
+                                sorted ? 'text-foreground' : 'text-muted-foreground'
+                            }`}
+                            aria-hidden="true"
+                        >
+                            {renderIcon(iconName)}
+                        </span>
+                        <span className="sr-only" aria-hidden="true">{arrowGlyph}</span>
+                    </button>
                 ) : (
-                    <span className={`truncate text-xs font-medium ${textColor}`}>{flexRender(column.columnDef.header!, header.getContext())}</span>
+                    <span className={`truncate text-sm font-medium ${textColor}`}>
+                        {flexRender(column.columnDef.header!, header.getContext())}
+                    </span>
                 )}
             </div>
         </TableHead>

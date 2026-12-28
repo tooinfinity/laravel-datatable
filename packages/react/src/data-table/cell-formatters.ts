@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { createElement, type ReactNode } from 'react';
 import type { CellContext, RowData } from '@tanstack/react-table';
 import type { DataTableFeatures } from './table-features';
 
@@ -31,6 +31,31 @@ export function formatCellValue(value: unknown): ReactNode {
     return value as ReactNode;
 }
 
+const ISO_DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})$/;
+
+/**
+ * Formats an ISO timestamp as a full month-name date (e.g. December 21, 2026).
+ * Returns null when the string is not a valid ISO timestamp.
+ */
+function formatIsoDate(value: string): string | null {
+    if (!ISO_DATE_TIME.test(value)) {
+        return null;
+    }
+
+    const date = new Date(value);
+
+    if (Number.isNaN(date.getTime())) {
+        return null;
+    }
+
+    return new Intl.DateTimeFormat('en-US', {
+        month: 'long',
+        day: 'numeric',
+        year: 'numeric',
+        timeZone: 'UTC',
+    }).format(date);
+}
+
 /**
  * Default cell renderer that uses formatCellValue.
  * Can be overridden by providing a custom cell formatter in the column definition.
@@ -38,5 +63,19 @@ export function formatCellValue(value: unknown): ReactNode {
 export function defaultCellFormatter<TData extends RowData>(
     info: CellContext<DataTableFeatures, TData, unknown>
 ): ReactNode {
-    return formatCellValue(info.getValue());
+    const value = info.getValue();
+
+    if (typeof value === 'string') {
+        const formattedDate = formatIsoDate(value);
+
+        if (formattedDate) {
+            return createElement(
+                'span',
+                { className: 'whitespace-nowrap' },
+                formattedDate
+            );
+        }
+    }
+
+    return formatCellValue(value);
 }
