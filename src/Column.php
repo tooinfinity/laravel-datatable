@@ -16,7 +16,7 @@ final readonly class Column implements JsonSerializable
     use Conditionable;
 
     /**
-     * @param  array<int, array{value: int|string, label: string}>  $filterOptions
+     * @param  array<int, array{value: int|string, label: string, icon?: string}>  $filterOptions
      * @param  Closure|null  $searchUsing  Receives the query builder, the LIKE-normalized search term (LIKE metacharacters `!`, `%`, `_` and `\` are already escaped with the `!` escape character) and the boolean operator. The term must not be escaped again.
      * @param  Closure|null  $sortUsing  Receives the query builder and the sort direction.
      * @param  Closure|null  $filterUsing  Receives the query builder and the filter value.
@@ -31,7 +31,7 @@ final readonly class Column implements JsonSerializable
         public bool $filterable = false,
         public bool $hidden = false,
         public ?string $filterType = null,
-        /** @var array<int, array{value: int|string, label: string}> */
+        /** @var array<int, array{value: int|string, label: string, icon?: string}> */
         public array $filterOptions = [],
         public ?string $field = null,
         public ?string $relation = null,
@@ -68,9 +68,32 @@ final readonly class Column implements JsonSerializable
         return $this->with(['sortable' => $value]);
     }
 
-    public function filterable(bool $value = true): self
+    /**
+     * Declare this column as filterable.
+     *
+     * Accepts the filter `type` and `options` as named arguments so a single
+     * call can fully declare a select filter:
+     *
+     *     ->filterable(type: 'select', options: [
+     *         'canceled' => ['label' => 'Canceled', 'icon' => 'circle-slash'],
+     *     ])
+     *
+     * Options may be declared either as `['value' => 'canceled', 'label' => 'Canceled', 'icon' => 'circle-slash']`
+     * entries (canonical form) or keyed by value as `'canceled' => ['label' => 'Canceled', 'icon' => 'circle-slash']`.
+     *
+     * @param  array<int, array{value: int|string, label: string, icon?: string}>|array<string, array{label: string, icon?: string}>  $options
+     */
+    public function filterable(bool $value = true, ?string $type = null, array $options = []): self
     {
-        return $this->with(['filterable' => $value]);
+        if ($type !== null) {
+            $this->validateFilterType($type);
+        }
+
+        return $this->with([
+            'filterable' => $value,
+            'filterType' => $type ?? $this->filterType,
+            'filterOptions' => $options !== [] ? $this->normalizeFilterOptions($options) : $this->filterOptions,
+        ]);
     }
 
     /**
@@ -81,30 +104,19 @@ final readonly class Column implements JsonSerializable
     public function filterType(string|ColumnFilterType $type): self
     {
         $value = $type instanceof ColumnFilterType ? $type->value : $type;
-        $supportedTypes = array_map(
-            static fn (ColumnFilterType $filterType): string => $filterType->value,
-            ColumnFilterType::cases(),
-        );
-
-        if (! in_array($value, $supportedTypes, true)) {
-            $supportedTypesMessage = "'".implode("', '", $supportedTypes)."'";
-
-            throw new InvalidArgumentException(
-                "Filter type [{$value}] is not supported. Supported filter types are {$supportedTypesMessage}.",
-            );
-        }
+        $this->validateFilterType($value);
 
         return $this->with(['filterType' => $value]);
     }
 
     /**
-     * @param  array<int, array{value: int|string, label: string}>  $options
+     * @param  array<int, array{value: int|string, label: string, icon?: string}>|array<string, array{label: string, icon?: string}>  $options
      */
     public function filterOptions(array $options): self
     {
         return $this->with([
             'filterType' => $this->filterType ?? 'select',
-            'filterOptions' => $options,
+            'filterOptions' => $this->normalizeFilterOptions($options),
         ]);
     }
 
@@ -260,7 +272,7 @@ final readonly class Column implements JsonSerializable
     }
 
     /**
-     * @return array{name: string, label: string, searchable: bool, sortable: bool, filterable: bool, hidden: bool, filter_type: string|null, filter_options: array<int, array{value: int|string, label: string}>, align: string}
+     * @return array{name: string, label: string, searchable: bool, sortable: bool, filterable: bool, hidden: bool, filter_type: string|null, filter_options: array<int, array{value: int|string, label: string, icon?: string}>, align: string}
      */
     public function toArray(): array
     {
@@ -278,7 +290,7 @@ final readonly class Column implements JsonSerializable
     }
 
     /**
-     * @return array{name: string, label: string, searchable: bool, sortable: bool, filterable: bool, hidden: bool, filter_type: string|null, filter_options: array<int, array{value: int|string, label: string}>, align: string}
+     * @return array{name: string, label: string, searchable: bool, sortable: bool, filterable: bool, hidden: bool, filter_type: string|null, filter_options: array<int, array{value: int|string, label: string, icon?: string}>, align: string}
      */
     public function jsonSerialize(): array
     {
@@ -302,6 +314,53 @@ final readonly class Column implements JsonSerializable
     }
 
     /**
+     * Normalize filter options into the canonical `{value, label, icon?}` form.
+     *
+     * Accepts either canonical int-keyed entries (`['value' => 'canceled', 'label' => 'Canceled', 'icon' => 'circle-slash']`)
+     * or value-keyed entries (`'canceled' => ['label' => 'Canceled', 'icon' => 'circle-slash']`), where the array key is
+     * used as the option value.
+     *
+     * @param  array<int, array{value: int|string, label: string, icon?: string}>|array<string, array{label: string, icon?: string}>  $options
+     * @return array<int, array{value: int|string, label: string, icon?: string}>
+     */
+    private function normalizeFilterOptions(array $options): array
+    {
+        $normalized = [];
+
+        foreach ($options as $key => $option) {
+            // Canonical form: ['value' => 'canceled', 'label' => 'Canceled', 'icon' => 'circle-slash']
+            if (array_key_exists('value', $option)) {
+                $entry = [
+                    'value' => $option['value'],
+                    'label' => $option['label'],
+                ];
+
+                if (array_key_exists('icon', $option)) {
+                    $entry['icon'] = $option['icon'];
+                }
+
+                $normalized[] = $entry;
+
+                continue;
+            }
+
+            // Value-keyed form: 'canceled' => ['label' => 'Canceled', 'icon' => 'circle-slash']
+            $entry = [
+                'value' => $key,
+                'label' => $option['label'],
+            ];
+
+            if (array_key_exists('icon', $option)) {
+                $entry['icon'] = $option['icon'];
+            }
+
+            $normalized[] = $entry;
+        }
+
+        return $normalized;
+    }
+
+    /**
      * Validate that an alignment value is one of the supported values.
      *
      * @throws InvalidArgumentException When the alignment is not one of `left`, `center`, `right`.
@@ -310,6 +369,26 @@ final readonly class Column implements JsonSerializable
     {
         if (! in_array($alignment, ['left', 'center', 'right'], true)) {
             throw new InvalidArgumentException("Alignment [{$alignment}] is not supported. Use 'left', 'center' or 'right'.");
+        }
+    }
+
+    /**
+     * Validate that a filter type is one of the supported values.
+     *
+     * @throws InvalidArgumentException When the filter type is not supported.
+     */
+    private function validateFilterType(string $type): void
+    {
+        $supportedTypes = array_map(
+            static fn (ColumnFilterType $filterType): string => $filterType->value,
+            ColumnFilterType::cases(),
+        );
+
+        if (! in_array($type, $supportedTypes, true)) {
+            $supportedTypesMessage = "'".implode("', '", $supportedTypes)."'";
+            throw new InvalidArgumentException(
+                "Filter type [{$type}] is not supported. Supported filter types are {$supportedTypesMessage}.",
+            );
         }
     }
 

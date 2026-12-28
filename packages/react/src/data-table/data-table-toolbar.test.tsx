@@ -234,12 +234,11 @@ describe('DataTableToolbar narrow-viewport behavior', () => {
             <DataTableToolbar
                 search=""
                 onSearchChange={vi.fn()}
-                isFiltered={false}
             />
         );
 
-        expect(screen.getByLabelText('Global search')).toBeInTheDocument();
-        expect(screen.getByPlaceholderText('Search...')).toBeInTheDocument();
+        expect(screen.getByLabelText('Search titles')).toBeInTheDocument();
+        expect(screen.getByPlaceholderText('Search titles...')).toBeInTheDocument();
     });
 
     it('wraps search and custom toolbar content predictably instead of forcing horizontal overflow', () => {
@@ -247,13 +246,12 @@ describe('DataTableToolbar narrow-viewport behavior', () => {
             <DataTableToolbar
                 search=""
                 onSearchChange={vi.fn()}
-                isFiltered={false}
             >
                 <button>Custom action</button>
             </DataTableToolbar>
         );
 
-        const search = screen.getByLabelText('Global search');
+        const search = screen.getByLabelText('Search titles');
 
         const container = search.parentElement;
         expect(container).toHaveClass('flex-wrap');

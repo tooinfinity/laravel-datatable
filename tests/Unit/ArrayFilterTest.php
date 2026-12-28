@@ -72,9 +72,79 @@ describe('FilterCollection: Array filter handling', function (): void {
             ->toThrow(InvalidFilterException::class, 'Nested arrays are not allowed');
     });
 
-    it('rejects associative arrays (non-sequential keys)', function (): void {
-        // Simulate filters[status][foo]=bar which creates associative array
-        $request = Request::create('/test?filters[status][foo]=bar');
+    it('allows associative arrays with scalar values (e.g. date-range from/to)', function (): void {
+        // Associative arrays with string keys and scalar values are now allowed
+        // to support date-range filter values like { from, to }.
+        $request = Request::create('/test?filters[created_at][from]=2026-01-01&filters[created_at][to]=2026-01-31');
+        $collection = FilterCollection::fromRequest($request, 'filters', 20, 500);
+
+        expect($collection->count())->toBe(1);
+        expect($collection->get('created_at')->value)->toBe([
+            'from' => '2026-01-01',
+            'to' => '2026-01-31',
+        ]);
+    });
+
+    it('rejects associative arrays with non-string keys', function (): void {
+        // Non-sequential keys with a non-string key must be rejected.
+        $filter = Filter::make('status', ['a' => 'active', 0 => 'inactive']);
+        $collection = FilterCollection::make([$filter]);
+
+        expect(fn (): FilterCollection => $collection->sanitizeValues(500, 20))
+            ->toThrow(InvalidFilterException::class, 'Nested arrays are not allowed');
+    });
+
+    it('rejects associative arrays with nested array values', function (): void {
+        $filter = Filter::make('status', ['from' => ['nested' => 'value']]);
+        $collection = FilterCollection::make([$filter]);
+
+        expect(fn (): FilterCollection => $collection->sanitizeValues(500, 20))
+            ->toThrow(InvalidFilterException::class, 'Nested arrays are not allowed');
+    });
+
+    it('rejects associative arrays with object values', function (): void {
+        $filter = Filter::make('status', ['from' => new stdClass]);
+        $collection = FilterCollection::make([$filter]);
+
+        expect(fn (): FilterCollection => $collection->sanitizeValues(500, 20))
+            ->toThrow(InvalidFilterException::class, 'Nested arrays are not allowed');
+    });
+
+    it('rejects associative arrays with resource values', function (): void {
+        $handle = fopen('php://temp', 'r');
+        $filter = Filter::make('status', ['from' => $handle]);
+        $collection = FilterCollection::make([$filter]);
+
+        expect(fn (): FilterCollection => $collection->sanitizeValues(500, 20))
+            ->toThrow(InvalidFilterException::class, 'Filter values must be scalar or null');
+    });
+
+    it('rejects associative arrays exceeding max values', function (): void {
+        $items = [];
+        for ($i = 0; $i < 25; $i++) {
+            $items["key{$i}"] = "value{$i}";
+        }
+        $filter = Filter::make('status', $items);
+        $collection = FilterCollection::make([$filter]);
+
+        expect(fn (): FilterCollection => $collection->sanitizeValues(500, 20))
+            ->toThrow(InvalidFilterException::class, 'exceeds maximum of 20 items');
+    });
+
+    it('truncates associative array string values exceeding max length', function (): void {
+        $longValue = str_repeat('a', 600);
+        $filter = Filter::make('status', ['from' => $longValue, 'to' => '2026-01-31']);
+        $collection = FilterCollection::make([$filter]);
+
+        $sanitized = $collection->sanitizeValues(500, 20);
+
+        expect($sanitized->get('status')->value['from'])->toHaveLength(500);
+        expect($sanitized->get('status')->value['to'])->toBe('2026-01-31');
+    });
+
+    it('rejects truly nested arrays', function (): void {
+        // Simulate filters[status][0][nested]=value which creates a nested array
+        $request = Request::create('/test?filters[status][0][nested]=value');
 
         expect(fn (): FilterCollection => FilterCollection::fromRequest($request, 'filters', 20, 500))
             ->toThrow(InvalidFilterException::class, 'Nested arrays are not allowed');

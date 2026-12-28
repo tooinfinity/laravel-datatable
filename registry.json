@@ -70,9 +70,59 @@
           "target": "@components/data-table/use-data-table.ts"
         },
         {
+          "path": "packages/react/src/data-table/data-table-styles.ts",
+          "type": "registry:lib",
+          "target": "@components/data-table/data-table-styles.ts"
+        },
+        {
+          "path": "packages/react/src/data-table/data-table-checkbox.tsx",
+          "type": "registry:component",
+          "target": "@components/data-table/data-table-checkbox.tsx"
+        },
+        {
           "path": "packages/react/src/data-table/endpoint-query-merge.ts",
           "type": "registry:lib",
           "target": "@components/data-table/endpoint-query-merge.ts"
+        },
+        {
+          "path": "packages/react/src/data-table/data-table-search.tsx",
+          "type": "registry:component",
+          "target": "@components/data-table/data-table-search.tsx"
+        },
+        {
+          "path": "packages/react/src/data-table/data-table-filter-button.tsx",
+          "type": "registry:component",
+          "target": "@components/data-table/data-table-filter-button.tsx"
+        },
+        {
+          "path": "packages/react/src/data-table/data-table-sort-menu.tsx",
+          "type": "registry:component",
+          "target": "@components/data-table/data-table-sort-menu.tsx"
+        },
+        {
+          "path": "packages/react/src/data-table/data-table-view-options.tsx",
+          "type": "registry:component",
+          "target": "@components/data-table/data-table-view-options.tsx"
+        },
+        {
+          "path": "packages/react/src/data-table/data-table-bulk-actions.tsx",
+          "type": "registry:component",
+          "target": "@components/data-table/data-table-bulk-actions.tsx"
+        },
+        {
+          "path": "packages/react/src/data-table/data-table-cells.tsx",
+          "type": "registry:lib",
+          "target": "@components/data-table/data-table-cells.tsx"
+        },
+        {
+          "path": "packages/react/src/data-table/data-table-icons.tsx",
+          "type": "registry:lib",
+          "target": "@components/data-table/data-table-icons.tsx"
+        },
+        {
+          "path": "packages/react/src/data-table/data-table-toolbar.tsx",
+          "type": "registry:component",
+          "target": "@components/data-table/data-table-toolbar.tsx"
         }
       ],
       "dependencies": [

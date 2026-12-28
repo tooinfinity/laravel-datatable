@@ -92,6 +92,11 @@ The registry item includes:
 - `resources/js/components/data-table/index.ts`
 - `resources/js/components/data-table/data-table.tsx`
 - `resources/js/components/data-table/data-table-toolbar.tsx`
+- `resources/js/components/data-table/data-table-search.tsx`
+- `resources/js/components/data-table/data-table-filter-button.tsx`
+- `resources/js/components/data-table/data-table-sort-menu.tsx`
+- `resources/js/components/data-table/data-table-view-options.tsx`
+- `resources/js/components/data-table/data-table-bulk-actions.tsx`
 - `resources/js/components/data-table/data-table-pagination.tsx`
 - `resources/js/components/data-table/data-table-column-header.tsx`
 - `resources/js/components/data-table/data-table-column-visibility.tsx`
@@ -100,6 +105,7 @@ The registry item includes:
 - `resources/js/components/data-table/types.ts`
 - `resources/js/components/data-table/table-features.ts`
 - `resources/js/components/data-table/cell-formatters.ts`
+- `resources/js/components/data-table/data-table-cells.tsx`
 - `resources/js/components/ui/table.tsx`
 
 Required shadcn primitives (automatically installed for the registry method):

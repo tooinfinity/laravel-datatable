@@ -102,13 +102,27 @@ Column::make('status')->filterable()->filterType('multi_select')->filterOptions(
     ['value' => 'published', 'label' => 'Published'],
     ['value' => 'archived', 'label' => 'Archived'],
 ]);                                                // Multi-select dropdown filter (multiple values)
-Column::make('status')->filterable()->filterEnum(PostStatus::class);            // Select options from a backed enum
-Column::make('is_admin')->filterable()->filterType('boolean'); // Yes/No filter
+Column::make('status')->filterable()->filterType('boolean'); // Yes/No filter
+Column::make('created_at')->sortable()->filterable(type: 'date-range'); // Date-range filter
+Column::make('status')->filterable()->filterEnum(PostStatus::class);    // Select options from a backed enum
 Column::make('internal_id')->hidden();             // Hide from UI (but available in data)
 Column::make('name');                              // Aligns left by default
 Column::make('balance')->align('right');           // Align cells and header to the right
 Column::make('status')->align('center');           // Align cells and header to the center
 ```
+
+`->filterable()` also accepts the filter `type` and `options` in a single call, so a select filter can be declared without separate `->filterType()` / `->filterOptions()` calls:
+
+```php
+Column::make('status')
+    ->sortable()
+    ->filterable(type: 'select', options: [
+        'canceled' => ['label' => 'Canceled', 'icon' => 'circle-slash'],
+        'done'     => ['label' => 'Done',     'icon' => 'circle-check'],
+    ]);
+```
+
+Options may be written either as canonical `{value, label, icon?}` entries or keyed by value (`'canceled' => ['label' => ..., 'icon? => ...]`). Each option's optional `icon` names an inline icon (e.g. `circle-slash`, `circle-check`, `arrow-up`, `arrow-down`) rendered beside the option label in both the filter UI and table cells.
 
 `->align()` accepts `left`, `center` or `right` and defaults to `left`. The alignment is applied to both the column header and its data cells. Older responses without an `align` property remain left-aligned.
 
@@ -423,7 +437,10 @@ The `->hidden()` option marks a column as hidden in the **UI only**. It does **n
 | `text` (default) | Scalar values use exact equality by default; `*` acts as a wildcard (`Al*` matches `Alice`), while `null` / `NULL` matches database `NULL` and `not_null` / `NOT_NULL` matches non-`NULL` values. Array filters use `whereIn`, so these strings are matched literally. | Text input |
 | `select` | Predefined options, single value | Checkbox list |
 | `multi_select` | Predefined options, multiple values | Checkbox list (multiple selections) |
-| `boolean` | True/false values | Yes/No checkboxes |
+| `boolean` | True/false values | Yes/No radio buttons |
+| `date-range` | Date range (`from` / `to`) | Date range inputs |
+
+Select and multi_select options may declare an optional `icon` (e.g. `circle-slash`, `circle-check`, `arrow-up`, `arrow-down`) which is rendered beside the option label in both the filter UI and table cells.
 
 Use the `ColumnFilterType` enum for type-safe configuration; string values remain
 supported for backward compatibility:

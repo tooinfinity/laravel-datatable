@@ -249,6 +249,41 @@ describe('seedEndpointQuery', () => {
 
         expect(seeded.getAll('filters[tags][]')).toEqual(['existing']);
     });
+
+    it('seeds an object-valued range filter as JSON when nothing is present yet', () => {
+        const params = new URLSearchParams();
+        const query = {
+            page: 1,
+            per_page: 25,
+            search: '',
+            sort: [],
+            searches: [],
+            filters: [{ column: 'created_at', value: { from: '2026-01-01', to: '2026-01-31' } }],
+        };
+
+        const seeded = seedEndpointQuery(params, query, DEFAULT_QUERY_KEYS);
+
+        expect(seeded.get('filters[created_at]')).toBe(
+            JSON.stringify({ from: '2026-01-01', to: '2026-01-31' })
+        );
+    });
+
+    it('preserves an existing bracket-encoded range entirely instead of overriding it with seeded JSON', () => {
+        const params = new URLSearchParams('filters[created_at][from]=2026-02-01');
+        const query = {
+            page: 1,
+            per_page: 25,
+            search: '',
+            sort: [],
+            searches: [],
+            filters: [{ column: 'created_at', value: { from: '2026-01-01', to: '2026-01-31' } }],
+        };
+
+        const seeded = seedEndpointQuery(params, query, DEFAULT_QUERY_KEYS);
+
+        expect(seeded.get('filters[created_at][from]')).toBe('2026-02-01');
+        expect(seeded.has('filters[created_at]')).toBe(false);
+    });
 });
 
 describe('getPendingEndpointDataProps', () => {

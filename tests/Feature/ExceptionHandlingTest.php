@@ -181,10 +181,6 @@ describe('malformed filter input', function (): void {
             'filters[status][0][x]=1',
             'Invalid filter value for column [filter]: "Nested arrays are not allowed"',
         ],
-        'associative array keys' => [
-            'filters[status][x]=1',
-            'Invalid filter value for column [filter]: "Nested arrays are not allowed"',
-        ],
         'exceeds max filter values' => [
             implode('&', array_map(fn (int $i): string => "filters[status][]=value{$i}", range(1, 25))),
             'Invalid filter value for column [filter]: "Filter value array exceeds maximum of 20 items"',
@@ -214,10 +210,6 @@ describe('malformed filter input', function (): void {
             'filters[status][0][x]=1',
             'Invalid filter value for column [filter]: "Nested arrays are not allowed"',
         ],
-        'associative array keys' => [
-            'filters[status][x]=1',
-            'Invalid filter value for column [filter]: "Nested arrays are not allowed"',
-        ],
         'exceeds max filter values' => [
             implode('&', array_map(fn (int $i): string => "filters[status][]=value{$i}", range(1, 25))),
             'Invalid filter value for column [filter]: "Filter value array exceeds maximum of 20 items"',
@@ -236,7 +228,6 @@ describe('malformed filter input', function (): void {
             ->assertStatus(500);
     })->with([
         'nested array value' => 'filters[status][0][x]=1',
-        'associative array keys' => 'filters[status][x]=1',
         'exceeds max filter values' => implode('&', array_map(fn (int $i): string => "filters[status][]=value{$i}", range(1, 25))),
     ]);
 });

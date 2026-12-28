@@ -166,12 +166,44 @@ final readonly class FilterCollection implements Countable, IteratorAggregate, J
     {
         // Reject nested arrays and objects
         if (is_array($value)) {
-            // Check if it's a flat array (all keys are integers 0, 1, 2...)
+            // Check if it's a flat list (all keys are integers 0, 1, 2...)
             $keys = array_keys($value);
-            if ($keys !== range(0, count($keys) - 1)) {
-                throw InvalidFilterException::invalidValue('filter', 'Nested arrays are not allowed')->forRequest();
+            $isList = $keys === range(0, count($keys) - 1);
+
+            if (! $isList) {
+                // Associative arrays (e.g. { from, to } for date-range filters)
+                // are allowed only when every key is a string and every value
+                // is scalar or null. Nested arrays/objects are still rejected.
+                foreach ($value as $key => $item) {
+                    if (! is_string($key)) {
+                        throw InvalidFilterException::invalidValue('filter', 'Nested arrays are not allowed')->forRequest();
+                    }
+                    if (is_array($item) || is_object($item)) {
+                        throw InvalidFilterException::invalidValue('filter', 'Nested arrays are not allowed')->forRequest();
+                    }
+                    if (! is_scalar($item) && $item !== null) {
+                        throw InvalidFilterException::invalidValue('filter', 'Filter values must be scalar or null')->forRequest();
+                    }
+                }
+
+                if (count($value) > $maxValues) {
+                    throw InvalidFilterException::invalidValue('filter', "Filter value array exceeds maximum of {$maxValues} items")->forRequest();
+                }
+
+                // Sanitize each value while preserving keys
+                $sanitized = [];
+                foreach ($value as $key => $item) {
+                    $sanitizedItem = $item;
+                    if (is_string($sanitizedItem) && mb_strlen($sanitizedItem) > $maxValueLength) {
+                        $sanitizedItem = mb_substr($sanitizedItem, 0, $maxValueLength);
+                    }
+                    $sanitized[$key] = $sanitizedItem;
+                }
+
+                return $sanitized;
             }
 
+            // Flat list (multi_select style)
             // Check for nested arrays in values
             foreach ($value as $item) {
                 if (is_array($item)) {

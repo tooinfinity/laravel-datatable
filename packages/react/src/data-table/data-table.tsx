@@ -23,7 +23,12 @@ import { DataTableToolbar } from './data-table-toolbar';
 import { DataTablePagination } from './data-table-pagination';
 import { DataTableColumnHeader } from './data-table-column-header';
 import { DataTableEmpty } from './data-table-empty';
-import { useDataTable, DATA_TABLE_ACTIONS_COLUMN_ID } from './use-data-table';
+import {
+    useDataTable,
+    DATA_TABLE_ACTIONS_COLUMN_ID,
+    DATA_TABLE_SELECTION_COLUMN_ID,
+} from './use-data-table';
+import { dataTableTableContainerClass } from './data-table-styles';
 
 export interface DataTableProps<TData extends RowData> {
     data: DataTableResponse<TData>;
@@ -37,7 +42,7 @@ export interface DataTableProps<TData extends RowData> {
     cells?: DataTableCellRenderers<TData>;
     /** Renders a trailing actions cell for every row. */
     actions?: DataTableRowActions<TData>;
-    /** Extra content rendered next to the search field. */
+    /** Extra content rendered in the toolbar's left group. */
     toolbar?: ReactNode;
     /** Replaces the default empty state. */
     empty?: ReactNode;
@@ -49,7 +54,9 @@ export interface DataTableProps<TData extends RowData> {
     enableRowSelection?: boolean | ((row: Row<DataTableFeatures, TData>) => boolean);
     /** Callback fired when row selection changes. */
     onRowSelectionChange?: (_selection: RowSelectionState) => void;
-    /** Options forwarded to the Inertia `router.visit` call. */
+    /** Callback fired when a bulk action is triggered from the toolbar. Omit to hide the bulk-actions menu. */
+    onBulkAction?: (_action: string, _rowIds: string[]) => void;
+    /** Options forwarded to the Inertia `router.get` call. */
     visitOptions?: DataTableVisitOptions;
     /**
      * Optional explicit endpoint URL for the DataTable visits.
@@ -81,8 +88,9 @@ const DataTableComponent = forwardRef<HTMLTableElement, DataTableProps<Record<st
             empty,
             rowKey,
             onRowClick,
-            enableRowSelection,
+            enableRowSelection = true,
             onRowSelectionChange,
+            onBulkAction,
             visitOptions,
             url,
             onError,
@@ -107,15 +115,14 @@ const DataTableComponent = forwardRef<HTMLTableElement, DataTableProps<Record<st
             handlePageChange,
             handlePerPageChange,
             handleSearchChange,
-            handleColumnSearchChange,
             handleFilterChange,
             handleClearColumnFilter,
-            handleResetFilters,
-            isFiltered,
+            handleColumnSearchChange,
             state,
             perPageOptions,
-            columnSearches,
             isLoading,
+            rowSelection,
+            maxSorts,
         } = useDataTable<Record<string, unknown>>({
             data,
             dataPropName,
@@ -136,27 +143,43 @@ const DataTableComponent = forwardRef<HTMLTableElement, DataTableProps<Record<st
             table.getAllLeafColumns().filter((column) => column.getIsVisible()).length
         );
 
+        // Row selection is cross-page and retained by the hook (see
+        // `useDataTable`); count every selected row so the toolbar and footer
+        // describe the same selection.
+        const selectedCount = Object.values(rowSelection).filter((selected) => selected === true).length;
+
         return (
             <div className="space-y-4">
                 <DataTableToolbar
                     table={table}
                     search={state.search}
                     onSearchChange={handleSearchChange}
-                    isFiltered={isFiltered}
-                    onReset={handleResetFilters}
                     filters={state.filters}
-                    columnSearches={columnSearches}
+                    columnSearches={state.searches}
                     onFilterChange={handleFilterChange}
-                    onColumnSearchChange={handleColumnSearchChange}
                     onClearFilter={handleClearColumnFilter}
+                    onColumnSearchChange={handleColumnSearchChange}
+                    maxSorts={maxSorts}
+                    onSortChange={() => {
+                        // Sort changes are applied through `table.setSorting`
+                        // inside `DataTableSortMenu`, which flows through
+                        // `handleSortChange` and issues the partial reload.
+                        // This callback is intentionally a no-op to avoid a
+                        // duplicate visit.
+                    }}
+                    rowSelection={rowSelection}
+                    onBulkAction={onBulkAction}
                 >
                     {toolbar}
                 </DataTableToolbar>
-                <div className="relative w-full overflow-x-auto rounded-md border">
+                <div className={dataTableTableContainerClass}>
                     <Table ref={ref} className="w-full caption-bottom text-sm" aria-busy={isLoading} {...props}>
                         <TableHeader>
                             {table.getHeaderGroups().map((headerGroup) => (
-                                <TableRow key={headerGroup.id}>
+                                <TableRow
+                                    key={headerGroup.id}
+                                    className="border-b border-border hover:bg-transparent"
+                                >
                                     {headerGroup.headers.map((header) => (
                                         <DataTableColumnHeader
                                             key={header.id}
@@ -170,10 +193,13 @@ const DataTableComponent = forwardRef<HTMLTableElement, DataTableProps<Record<st
                         <TableBody>
                             {isLoading ? (
                                 Array.from({ length: skeletonRows }).map((_, rowIndex) => (
-                                    <TableRow key={`skeleton-${rowIndex}`}>
+                                    <TableRow
+                                        key={`skeleton-${rowIndex}`}
+                                        className="border-b border-border last:border-0"
+                                    >
                                         {Array.from({ length: visibleColumnCount }).map((__, cellIndex) => (
-                                            <TableCell key={cellIndex} className="p-4 align-middle">
-                                                <Skeleton className="h-4 w-full" />
+                                            <TableCell key={cellIndex} className="px-4 py-3 align-middle">
+                                                <Skeleton className="h-4 w-full animate-pulse rounded-md bg-muted" />
                                             </TableCell>
                                         ))}
                                     </TableRow>
@@ -215,25 +241,21 @@ const DataTableComponent = forwardRef<HTMLTableElement, DataTableProps<Record<st
                                         }
                                         className={
                                             onRowClick
-                                                ? 'cursor-pointer border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted focus-visible:outline-none focus-visible:bg-muted/50'
-                                                : 'border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted'
+                                                ? 'cursor-pointer border-b border-border transition-colors last:border-0 hover:bg-muted/50 data-[state=selected]:bg-muted focus-visible:bg-muted/50 focus-visible:outline-none'
+                                                : 'border-b border-border transition-colors last:border-0 hover:bg-muted/50 data-[state=selected]:bg-muted'
                                         }
                                     >
                                         {row.getVisibleCells().map((cell) => {
-                                            const align = (
-                                                cell.column.columnDef.meta?.align ?? 'left'
-                                            ) as 'left' | 'center' | 'right';
-
-                                            const textAlign = {
-                                                left: 'text-left',
-                                                center: 'text-center',
-                                                right: 'text-right',
-                                            }[align];
-
                                             return (
                                                 <TableCell
                                                     key={cell.id}
-                                                    className={`p-4 align-middle ${textAlign}`}
+                                                    className={
+                                                        cell.column.id === DATA_TABLE_SELECTION_COLUMN_ID
+                                                            ? 'w-10 px-2 py-3 align-middle text-left'
+                                                            : cell.column.id === DATA_TABLE_ACTIONS_COLUMN_ID
+                                                              ? 'w-12 px-3 py-3 align-middle text-left'
+                                                              : 'px-4 py-3 align-middle text-left truncate'
+                                                    }
                                                     onClick={
                                                         cell.column.id === DATA_TABLE_ACTIONS_COLUMN_ID
                                                             ? (e) => e.stopPropagation()
@@ -262,7 +284,7 @@ const DataTableComponent = forwardRef<HTMLTableElement, DataTableProps<Record<st
                     totalPages={data.meta.last_page}
                     totalItems={data.meta.total}
                     resultRange={data.meta}
-                    selectedCount={table.getSelectedRowModel().rows.length}
+                    selectedCount={selectedCount}
                 />
                 {children}
             </div>

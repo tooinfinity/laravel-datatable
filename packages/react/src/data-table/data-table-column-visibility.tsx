@@ -2,6 +2,14 @@
 
 import { type ReactTable, type Column, type RowData } from '@tanstack/react-table';
 import type { DataTableFeatures } from './table-features';
+import { renderIcon } from './data-table-icons';
+import {
+    dataTableDropdownContentClass,
+    dataTableDropdownItemClass,
+    dataTableDropdownLabelClass,
+    dataTableDropdownSeparatorClass,
+    dataTableToolbarButtonClass,
+} from './data-table-styles';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -31,31 +39,33 @@ export function DataTableColumnVisibility<TData extends RowData>({
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm" className="h-8 gap-2 text-xs">
-                    <svg className="h-4 w-4 text-muted-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4h18M3 10h18M3 16h18" />
-                    </svg>
+                <Button variant="outline" size="sm" className={dataTableToolbarButtonClass}>
+                    <span className="shrink-0 text-muted-foreground" aria-hidden="true">
+                        {renderIcon('Columns3')}
+                    </span>
                     <span>Columns</span>
                 </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent className="w-48 p-1.5" sideOffset={6} align="end">
-                <DropdownMenuLabel className="px-2 py-1 text-xs font-medium text-muted-foreground">
+            <DropdownMenuContent className={`${dataTableDropdownContentClass} w-48`} sideOffset={6} align="end">
+                <DropdownMenuLabel className={dataTableDropdownLabelClass}>
                     Toggle columns
                 </DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <div className="max-h-[260px] overflow-y-auto space-y-0.5">
+                <DropdownMenuSeparator className={dataTableDropdownSeparatorClass} />
+                <div className="max-h-[260px] space-y-0.5 overflow-y-auto p-1">
                     {columns.map((column: Column<DataTableFeatures, TData, unknown>) => (
                         <DropdownMenuCheckboxItem
                             key={column.id}
-                            className="flex items-center gap-2 px-2 py-1 text-sm cursor-pointer rounded-sm hover:bg-accent"
+                            className={dataTableDropdownItemClass}
                             checked={column.getIsVisible()}
                             onCheckedChange={(checked: boolean) => column.toggleVisibility(checked)}
                             onSelect={(event) => event.preventDefault()}
                         >
                             <span
                                 aria-hidden="true"
-                                className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border border-primary ${
-                                    column.getIsVisible() ? 'bg-primary text-primary-foreground' : 'bg-transparent'
+                                className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px] border ${
+                                    column.getIsVisible()
+                                        ? 'border-primary bg-primary text-primary-foreground'
+                                        : 'border-input bg-background'
                                 }`}
                             >
                                 {column.getIsVisible() && (

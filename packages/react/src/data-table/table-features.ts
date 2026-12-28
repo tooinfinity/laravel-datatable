@@ -13,12 +13,20 @@ import {
 export interface DataTableColumnMeta {
     searchable?: boolean;
     filterable?: boolean;
-    filter_type?: 'text' | 'select' | 'multi_select' | 'boolean' | null;
-    filter_options?: Array<{ value: string | number; label: string }>;
+    filter_type?: 'text' | 'select' | 'multi_select' | 'boolean' | 'date-range' | null;
+    filter_options?: Array<{ value: string | number; label: string; icon?: string; count?: number }>;
     /**
      * Cell and header alignment. Defaults to `left` when not set.
      */
     align?: DataTableColumnAlign;
+    /**
+     * Render the cell as a neutral outlined pill (e.g. a "Type" column).
+     */
+    badge?: boolean;
+    /**
+     * Render the cell with a semantic icon + label ("status" or "priority").
+     */
+    semanticType?: 'status' | 'priority';
     /**
      * Marks a column that only exists on the client (row actions, extra
      * client side columns). Those columns are never offered in the column

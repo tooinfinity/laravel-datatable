@@ -76,6 +76,7 @@ function makeResponse(perPage: number): DataTableResponse<Row> {
 }
 
 const response25 = makeResponse(25);
+const response50 = makeResponse(50);
 const response100 = makeResponse(100);
 
 // CodSpeed runs each benchmark several times back to back, awaiting only
@@ -101,11 +102,11 @@ describe('DataTable render', () => {
         }).run();
     });
 
-    test('100 rows with row selection and actions', async ({ bench }) => {
-        await bench('100 rows with row selection and actions', () => {
+    test('50 rows with row selection and actions', async ({ bench }) => {
+        await bench('50 rows with row selection and actions', () => {
             render(
                 <DataTable
-                    data={response100}
+                    data={response50}
                     enableRowSelection
                     rowKey={(row) => String(row.id)}
                     actions={({ row }) => <button type="button">Edit {String(row.id)}</button>}

@@ -82,6 +82,7 @@ it('ships only runtime package files in the composer archive', function (): void
         'README.md',
         'composer.json',
         'config',
+        'design.md',
         'src',
     ]);
 });

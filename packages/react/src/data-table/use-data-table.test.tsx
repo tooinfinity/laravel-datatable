@@ -1115,6 +1115,38 @@ describe('useDataTable', () => {
         );
     });
 
+    it('keeps a cleared bracket-encoded date-range filter fully cleared across pagination visits to the same endpoint', () => {
+        const initialData = createMockData();
+
+        let capturedResult: ReturnType<typeof useDataTable> | null = null;
+        const TestWrapper = () => {
+            const result = useDataTable({
+                data: initialData,
+                url: '/users?filters%5Bcreated_at%5D%5Bfrom%5D=2026-01-01&filters%5Bcreated_at%5D%5Bto%5D=2026-01-31',
+            });
+            capturedResult = result;
+            return null;
+        };
+        render(<TestWrapper />);
+
+        act(() => capturedResult!.handleFilterChange('created_at', ''));
+        vi.advanceTimersByTime(300);
+
+        expect(router.visit).toHaveBeenLastCalledWith(
+            expect.not.stringMatching(/filters(%5B|\[)created_at/),
+            expect.any(Object)
+        );
+
+        act(() => capturedResult!.handlePageChange(2));
+
+        // The bracket-encoded `from`/`to` bounds must not be re-seeded from
+        // the configured endpoint's own query string on a later visit.
+        expect(router.visit).toHaveBeenLastCalledWith(
+            expect.not.stringMatching(/filters(%5B|\[)created_at/),
+            expect.objectContaining({ only: ['data'] })
+        );
+    });
+
     it('handles per page change and triggers Inertia visit with correct URL', () => {
         const initialData = createMockData();
 
@@ -1668,7 +1700,7 @@ describe('useDataTable', () => {
 
         expect(capturedResult!.state.filters).toEqual({ status: ['1', '2'] });
 
-        fireEvent.click(screen.getByRole('button', { name: /^Status/ }));
+        fireEvent.click(screen.getByRole('button', { name: 'Add Status filter' }));
         expect(screen.getByRole('menuitemcheckbox', { name: 'One' })).toHaveAttribute('aria-checked', 'true');
         expect(screen.getByRole('menuitemcheckbox', { name: 'Two' })).toHaveAttribute('aria-checked', 'true');
         expect(screen.getByRole('menuitemcheckbox', { name: 'Three' })).toHaveAttribute('aria-checked', 'false');
@@ -1768,7 +1800,7 @@ describe('useDataTable', () => {
         const { rerender } = render(<TestWrapper data={initialData} />);
 
         // 1. Select multiple options (draft, published).
-        fireEvent.click(screen.getByRole('button', { name: /^Status/ }));
+        fireEvent.click(screen.getByRole('button', { name: 'Add Status filter' }));
         fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Draft' }));
         fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Published' }));
         act(() => vi.advanceTimersByTime(300));
@@ -2634,7 +2666,7 @@ describe('useDataTable', () => {
         expect(capturedResult!.state.filters).toEqual({ is_admin: 'true' });
 
         // Open the filter menu and verify the Yes radio is checked.
-        fireEvent.click(screen.getByRole('button', { name: /^Is Admin/ }));
+        fireEvent.click(screen.getByRole('button', { name: 'Add Is Admin filter' }));
         expect(screen.getByRole('menuitemradio', { name: 'Yes' })).toHaveAttribute('aria-checked', 'true');
         expect(screen.getByRole('menuitemradio', { name: 'No' })).toHaveAttribute('aria-checked', 'false');
 
