@@ -138,7 +138,7 @@ it('allows package exception handling to be disabled', function (): void {
 it('renders and reports unmarked exceptions through Laravel', function (): void {
     Log::spy();
 
-    Route::get('/developer-exception', function (): void {
+    Route::get('/developer-exception', function (): never {
         throw InvalidSortException::invalidDirection('sideways');
     });
 
