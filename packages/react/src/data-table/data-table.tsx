@@ -1,16 +1,11 @@
 'use client';
 
-import { type ReactNode, forwardRef, type ReactElement, type Ref, useMemo } from 'react';
-import { flexRender, type Row, type RowData, type RowSelectionState } from '@tanstack/react-table';
+import { forwardRef, type ReactElement, type Ref, useMemo } from 'react';
+import { flexRender, type RowData } from '@tanstack/react-table';
 import {
-    type DataTableCellRenderers,
-    type DataTableColumnDef,
     type DataTableErrors,
-    type DataTableResponse,
-    type DataTableRowActions,
     type DataTableVisitOptions,
 } from './types';
-import { type DataTableFeatures } from './table-features';
 import {
     Table,
     TableHeader,
@@ -24,48 +19,8 @@ import { DataTablePagination } from './data-table-pagination';
 import { DataTableColumnHeader } from './data-table-column-header';
 import { DataTableEmpty } from './data-table-empty';
 import { useDataTable, DATA_TABLE_ACTIONS_COLUMN_ID } from './use-data-table';
+import { type DataTableProps } from './types';
 
-export interface DataTableProps<TData extends RowData> {
-    data: DataTableResponse<TData>;
-    children?: ReactNode;
-    dataPropName?: string;
-    /** Stable, unique URL query namespace for this table. */
-    queryKey?: string;
-    /** Column definition overrides, matched against the server columns by id. */
-    columns?: DataTableColumnDef<TData>[];
-    /** Cell renderers keyed by column name. */
-    cells?: DataTableCellRenderers<TData>;
-    /** Renders a trailing actions cell for every row. */
-    actions?: DataTableRowActions<TData>;
-    /** Extra content rendered next to the search field. */
-    toolbar?: ReactNode;
-    /** Replaces the default empty state. */
-    empty?: ReactNode;
-    /** Derives a stable row id from the row data. */
-    rowKey?: (_row: TData, _index: number) => string;
-    /** Called when a row is clicked. */
-    onRowClick?: (_row: TData, _index: number) => void;
-    /** Whether row selection is enabled, or a predicate receiving the row. */
-    enableRowSelection?: boolean | ((row: Row<DataTableFeatures, TData>) => boolean);
-    /** Callback fired when row selection changes. */
-    onRowSelectionChange?: (_selection: RowSelectionState) => void;
-    /** Options forwarded to the Inertia `router.visit` call. */
-    visitOptions?: DataTableVisitOptions;
-    /**
-     * Optional explicit endpoint URL for the DataTable visits.
-     *
-     * When provided, the table visits this URL instead of the current page's
-     * pathname. Query parameters already present on the URL are preserved and
-     * merged with the DataTable query state. Consumers can pass a Laravel
-     * Wayfinder generated URL, e.g. `index.url()`. When omitted, the current
-     * page pathname is used.
-     */
-    url?: string;
-    /** Called when the endpoint answered with validation errors. */
-    onError?: (_errors: DataTableErrors) => void;
-    /** Number of skeleton rows rendered while a visit is in flight. */
-    skeletonRows?: number;
-}
 
 const DataTableComponent = forwardRef<HTMLTableElement, DataTableProps<Record<string, unknown>>>(
     (
@@ -192,25 +147,25 @@ const DataTableComponent = forwardRef<HTMLTableElement, DataTableProps<Record<st
                                         onClick={
                                             onRowClick
                                                 ? (e) => {
-                                                      const target = e.target as HTMLElement | null;
-                                                      const interactive = target?.closest(
-                                                          'a, button, input, select, textarea, [role="button"], [role="checkbox"], [role="menuitem"]'
-                                                      );
-                                                      if (interactive && interactive !== e.currentTarget) {
-                                                          return;
-                                                      }
-                                                      onRowClick(row.original, row.index);
-                                                  }
+                                                    const target = e.target as HTMLElement | null;
+                                                    const interactive = target?.closest(
+                                                        'a, button, input, select, textarea, [role="button"], [role="checkbox"], [role="menuitem"]'
+                                                    );
+                                                    if (interactive && interactive !== e.currentTarget) {
+                                                        return;
+                                                    }
+                                                    onRowClick(row.original, row.index);
+                                                }
                                                 : undefined
                                         }
                                         onKeyDown={
                                             onRowClick
                                                 ? (e) => {
-                                                      if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
-                                                          e.preventDefault();
-                                                          onRowClick(row.original, row.index);
-                                                      }
-                                                  }
+                                                    if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+                                                        e.preventDefault();
+                                                        onRowClick(row.original, row.index);
+                                                    }
+                                                }
                                                 : undefined
                                         }
                                         className={

@@ -1,5 +1,4 @@
 export { DataTable } from './data-table';
-export type { DataTableProps } from './data-table';
 export { DataTableToolbar } from './data-table-toolbar';
 export type { DataTableToolbarProps } from './data-table-toolbar';
 export { DataTablePagination } from './data-table-pagination';
@@ -11,6 +10,7 @@ export { useDataTable, DATA_TABLE_ACTIONS_COLUMN_ID } from './use-data-table';
 export { formatCellValue, defaultCellFormatter } from './cell-formatters';
 export { dataTableFeatures } from './table-features';
 export type {
+  DataTableProps,
   DataTableCellRenderer,
   DataTableCellRenderers,
   DataTableColumn,

@@ -25,6 +25,48 @@ import type {
 } from '@tanstack/react-table';
 import type { DataTableFeatures } from './table-features';
 
+export interface DataTableProps<TData extends RowData> {
+    data: DataTableResponse<TData>;
+    children?: ReactNode;
+    dataPropName?: string;
+    /** Stable, unique URL query namespace for this table. */
+    queryKey?: string;
+    /** Column definition overrides, matched against the server columns by id. */
+    columns?: DataTableColumnDef<TData>[];
+    /** Cell renderers keyed by column name. */
+    cells?: DataTableCellRenderers<TData>;
+    /** Renders a trailing actions cell for every row. */
+    actions?: DataTableRowActions<TData>;
+    /** Extra content rendered next to the search field. */
+    toolbar?: ReactNode;
+    /** Replaces the default empty state. */
+    empty?: ReactNode;
+    /** Derives a stable row id from the row data. */
+    rowKey?: (_row: TData, _index: number) => string;
+    /** Called when a row is clicked. */
+    onRowClick?: (_row: TData, _index: number) => void;
+    /** Whether row selection is enabled, or a predicate receiving the row. */
+    enableRowSelection?: boolean | ((row: Row<DataTableFeatures, TData>) => boolean);
+    /** Callback fired when row selection changes. */
+    onRowSelectionChange?: (_selection: RowSelectionState) => void;
+    /** Options forwarded to the Inertia `router.visit` call. */
+    visitOptions?: DataTableVisitOptions;
+    /**
+     * Optional explicit endpoint URL for the DataTable visits.
+     *
+     * When provided, the table visits this URL instead of the current page's
+     * pathname. Query parameters already present on the URL are preserved and
+     * merged with the DataTable query state. Consumers can pass a Laravel
+     * Wayfinder generated URL, e.g. `index.url()`. When omitted, the current
+     * page pathname is used.
+     */
+    url?: string;
+    /** Called when the endpoint answered with validation errors. */
+    onError?: (_errors: DataTableErrors) => void;
+    /** Number of skeleton rows rendered while a visit is in flight. */
+    skeletonRows?: number;
+}
+
 export interface DataTableColumn<TData extends RowData = Record<string, unknown>>
     extends DataTableColumnContract {
     /** Custom cell formatter. Receives the cell context and returns a React node. */
