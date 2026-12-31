@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createElement, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 // useLayoutEffect in the browser to apply generation changes before paint;
 // falls back to useEffect during server-side rendering to avoid SSR warnings.
@@ -19,7 +19,6 @@ import {
     type RowSelectionState,
     type SortingState,
 } from '@tanstack/react-table';
-import { router, usePage } from '@inertiajs/react';
 import type {
     DataTableState,
     DataTableOptions,
@@ -28,6 +27,7 @@ import type {
     DataTableErrors,
     DataTableHttpException,
 } from './types';
+import { Checkbox } from './ui/checkbox';
 import { dataTableFeatures, type DataTableFeatures } from './table-features';
 import { defaultCellFormatter } from './cell-formatters';
 import {
@@ -50,31 +50,11 @@ type StateUpdater<T> = T | ((_old: T) => T);
 /** Id of the client side column that renders the row actions. */
 export const DATA_TABLE_ACTIONS_COLUMN_ID = '__actions';
 
-/**
- * Reads the current Inertia page props without requiring an Inertia context.
- *
- * Returns `null` when the component is rendered outside of an Inertia page.
- */
-function useInertiaPageProps(): Record<string, unknown> | null {
-    try {
-        const page = usePage();
-        return (page?.props ?? null) as Record<string, unknown> | null;
-    } catch {
-        return null;
-    }
-}
+type InertiaVisit = (_url: string, _options: Record<string, unknown>) => void;
+let registeredInertiaVisit: InertiaVisit | null = null;
 
-function isDevelopmentEnvironment(): boolean {
-    const viteDev = (import.meta as unknown as { env?: { DEV?: boolean } }).env?.DEV;
-
-    if (typeof viteDev === 'boolean') {
-        return viteDev;
-    }
-
-    const nodeEnv = (globalThis as { process?: { env?: { NODE_ENV?: string } } }).process?.env
-        ?.NODE_ENV;
-
-    return nodeEnv === 'development';
+export function registerDataTableInertiaVisit(visit: InertiaVisit | null): void {
+    registeredInertiaVisit = visit;
 }
 
 export function useDataTable<TData extends RowData = Record<string, unknown>>({
@@ -89,10 +69,10 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
     rowKey,
     enableRowSelection,
     onRowSelectionChange,
+    onQueryChange,
 }: DataTableOptions<TData>) {
     const debounceTimersRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
     const sortingRef = useRef<SortingState>([]);
-    const warnedPropRef = useRef<string | null>(null);
     // Effective query params for an explicit endpoint URL, retained across
     // sequential visits so search→pagination and clear→pagination keep their
     // related parameters instead of rebuilding from the configured URL each
@@ -124,6 +104,13 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
             initialData.query.filters.map((f) => [f.column, f.value])
         ),
     });
+    const stateRef = useRef(state);
+    const updateState = useCallback((updater: StateUpdater<DataTableState>) => {
+        const next = typeof updater === 'function' ? updater(stateRef.current) : updater;
+        stateRef.current = next;
+        setState(next);
+        return next;
+    }, []);
 
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState<DataTableErrors | null>(null);
@@ -162,7 +149,7 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
         };
     }, [initialData.config?.query_keys, queryKey]);
 
-    const initialColumnVisibility = useMemo<Record<string, boolean>>(() => {
+    const initialColumnVisibility = useMemo<ColumnVisibilityState>(() => {
         const visibility: Record<string, boolean> = {};
         initialData.columns.forEach((col) => {
             visibility[col.name] = !col.hidden;
@@ -243,8 +230,34 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
                 }) as ColumnDef<DataTableFeatures, TData, unknown>
             );
 
+        const selectionColumn: ColumnDef<DataTableFeatures, TData, unknown> | null = enableRowSelection
+            ? {
+                  id: '__selection',
+                  header: ({ table }) => createElement(Checkbox, {
+                      checked: table.getIsAllPageRowsSelected() ? true : table.getIsSomePageRowsSelected() ? 'indeterminate' : false,
+                      'aria-label': 'Select all rows on this page',
+                      onCheckedChange: (checked) => table.toggleAllPageRowsSelected(checked === true),
+                  }),
+                  cell: ({ row }) => {
+                      const original = row.original as Record<string, unknown>;
+                      const label = typeof original.name === 'string' ? original.name : `row ${row.index + 1}`;
+                      return createElement(Checkbox, {
+                          checked: row.getIsSelected(),
+                          disabled: !row.getCanSelect(),
+                          'aria-label': `Select ${label}`,
+                          onCheckedChange: (checked) => row.toggleSelected(checked === true),
+                      });
+                  },
+                  enableHiding: false,
+                  enableSorting: false,
+                  enableGlobalFilter: false,
+                  enableColumnFilter: false,
+                  meta: { client_only: true },
+              }
+            : null;
+
         if (!actions) {
-            return [...serverColumns, ...clientColumns];
+            return [...(selectionColumn ? [selectionColumn] : []), ...serverColumns, ...clientColumns];
         }
 
         const actionsColumn: ColumnDef<DataTableFeatures, TData, unknown> = {
@@ -263,8 +276,8 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
             },
         };
 
-        return [...serverColumns, ...clientColumns, actionsColumn];
-    }, [initialData.columns, columnHelper, columnOverrides, cells, actions]);
+        return [...(selectionColumn ? [selectionColumn] : []), ...serverColumns, ...clientColumns, actionsColumn];
+    }, [initialData.columns, columnHelper, columnOverrides, cells, actions, enableRowSelection]);
 
     const [sorting, setSorting] = useState<SortingState>(
         state.sort.map((s) => ({ id: s.column, desc: s.direction === 'desc' }))
@@ -319,35 +332,17 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
         [onRowSelectionChange]
     );
 
-    const pageProps = useInertiaPageProps();
-
-    useEffect(() => {
-        if (!isDevelopmentEnvironment() || !pageProps) {
-            return;
-        }
-
-        if (Object.keys(pageProps).length === 0 || pageProps[dataPropName] !== undefined) {
-            return;
-        }
-
-        if (warnedPropRef.current === dataPropName) {
-            return;
-        }
-
-        warnedPropRef.current = dataPropName;
-
-        console.warn(
-            `[laravel-datatable] The Inertia page prop "${dataPropName}" was not found on the current page. ` +
-                'Partial reloads will not refresh the table. Pass the correct "dataPropName" to <DataTable />.'
-        );
-    }, [pageProps, dataPropName]);
-
     useEffect(() => {
         sortingRef.current = sorting;
     }, [sorting]);
 
     const visitWithParams = useCallback(
         (params: Record<string, unknown>, overrides: { replace?: boolean; forceReplace?: boolean } = {}) => {
+            if (onQueryChange) {
+                onQueryChange(stateRef.current);
+                return;
+            }
+
             // Target the explicit endpoint URL when one is configured
             // (e.g. a Laravel Wayfinder generated URL), otherwise the current
             // page pathname. The URL is treated as same-origin: only its
@@ -539,7 +534,8 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
                 ...restVisitOptions
             } = visitOptions ?? {};
 
-            router.visit(endpointUrl.pathname + '?' + currentParams.toString(), {
+            const visitUrl = endpointUrl.pathname + '?' + currentParams.toString();
+            const inertiaOptions: Record<string, unknown> = {
                 preserveScroll: true,
                 preserveState: true,
                 ...restVisitOptions,
@@ -585,9 +581,20 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
                     settlePendingEndpoint();
                     onNetworkError?.(networkError);
                 },
+            };
+
+            if (registeredInertiaVisit) {
+                registeredInertiaVisit(visitUrl, inertiaOptions);
+                return;
+            }
+
+            void import('@inertiajs/react').then(({ router }) => router.visit(visitUrl, inertiaOptions as never)).catch((error: unknown) => {
+                const networkError = error instanceof Error ? error : new Error(String(error));
+                setIsLoading(false);
+                visitOptions?.onNetworkError?.(networkError);
             });
         },
-        [dataPropName, visitOptions, url, KEYS, initialData.query, queryKey]
+        [dataPropName, visitOptions, url, KEYS, initialData.query, queryKey, onQueryChange]
     );
 
     const debouncedVisit = useCallback(
@@ -610,41 +617,41 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
             const sortString = newSorting
                 .map((s) => (s.desc ? `-${s.id}` : s.id))
                 .join(',');
-            setState((prev) => ({
+            updateState((prev) => ({
                 ...prev,
                 sort: newSorting.map((s) => ({ column: s.id, direction: s.desc ? 'desc' : 'asc' })),
             }));
             visitWithParams({ [KEYS.sort]: sortString }, { replace: true });
         },
-        [visitWithParams, KEYS.sort]
+        [visitWithParams, KEYS.sort, updateState]
     );
 
     const handlePageChange = useCallback(
         (page: number) => {
-            setState((prev) => ({ ...prev, page }));
+            updateState((prev) => ({ ...prev, page }));
             setPagination((prev) => ({ ...prev, pageIndex: page - 1 }));
             visitWithParams({ [KEYS.page]: page });
         },
-        [visitWithParams, KEYS.page]
+        [visitWithParams, KEYS.page, updateState]
     );
 
     const handlePerPageChange = useCallback(
         (pageSize: number) => {
-            setState((prev) => ({ ...prev, perPage: pageSize, page: 1 }));
+            updateState((prev) => ({ ...prev, perPage: pageSize, page: 1 }));
             setPagination((prev) => ({ ...prev, pageSize, pageIndex: 0 }));
             visitWithParams({ [KEYS.per_page]: pageSize, [KEYS.page]: 1 });
         },
-        [visitWithParams, KEYS.per_page, KEYS.page]
+        [visitWithParams, KEYS.per_page, KEYS.page, updateState]
     );
 
     const handleSearchChange = useCallback(
         (value: string) => {
             setGlobalFilter(value);
-            setState((prev) => ({ ...prev, search: value, page: 1 }));
+            updateState((prev) => ({ ...prev, search: value, page: 1 }));
             setPagination((prev) => ({ ...prev, pageIndex: 0 }));
             debouncedVisit('search', { [KEYS.search]: value, [KEYS.page]: 1 });
         },
-        [debouncedVisit, KEYS.search, KEYS.page]
+        [debouncedVisit, KEYS.search, KEYS.page, updateState]
     );
 
     const handleColumnSearchChange = useCallback(
@@ -658,7 +665,7 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
                 }
                 return next;
             });
-            setState((prev) => ({
+            updateState((prev) => ({
                 ...prev,
                 searches: { ...prev.searches, [column]: value },
                 page: 1,
@@ -669,7 +676,7 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
                 [KEYS.page]: 1,
             });
         },
-        [debouncedVisit, KEYS.searches, KEYS.page]
+        [debouncedVisit, KEYS.searches, KEYS.page, updateState]
     );
 
     const handleFilterChange = useCallback(
@@ -683,7 +690,7 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
                 }
                 return Array.from(newFilters.entries()).map(([id, value]) => ({ id, value })) as ColumnFiltersState;
             });
-            setState((prev) => ({
+            updateState((prev) => ({
                 ...prev,
                 filters: { ...prev.filters, [column]: value },
                 page: 1,
@@ -695,7 +702,7 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
                 [KEYS.page]: 1,
             });
         },
-        [debouncedVisit, KEYS.filters, KEYS.page]
+        [debouncedVisit, KEYS.filters, KEYS.page, updateState]
     );
 
     const handleClearColumnFilter = useCallback(
@@ -718,7 +725,7 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
                 });
             }
 
-            setState((prev) => {
+            updateState((prev) => {
                 const nextFilters = { ...prev.filters };
                 delete nextFilters[column];
                 const nextSearches = { ...prev.searches };
@@ -744,7 +751,7 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
 
             debouncedVisit(`column.${column}.clear`, params);
         },
-        [debouncedVisit, KEYS.filters, KEYS.searches, KEYS.page]
+        [debouncedVisit, KEYS.filters, KEYS.searches, KEYS.page, updateState]
     );
 
     const handleColumnVisibilityChange = useCallback(
@@ -780,17 +787,21 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
         const shouldSyncSearches = !searchesTimersPending;
         const shouldSyncFilters = !filtersTimersPending;
 
-        setState((prev) => ({
-            page: initialData.query.page,
-            perPage: initialData.query.per_page,
-            search: shouldSyncSearch ? incomingSearch : prev.search,
-            sort: initialData.query.sort.map((s) => ({
-                column: s.column,
-                direction: s.direction as 'asc' | 'desc',
-            })),
-            searches: shouldSyncSearches ? incomingSearches : prev.searches,
-            filters: shouldSyncFilters ? incomingFilters : prev.filters,
-        }));
+        setState((prev) => {
+            const next = {
+                page: initialData.query.page,
+                perPage: initialData.query.per_page,
+                search: shouldSyncSearch ? incomingSearch : prev.search,
+                sort: initialData.query.sort.map((s) => ({
+                    column: s.column,
+                    direction: s.direction as 'asc' | 'desc',
+                })),
+                searches: shouldSyncSearches ? incomingSearches : prev.searches,
+                filters: shouldSyncFilters ? incomingFilters : prev.filters,
+            };
+            stateRef.current = next;
+            return next;
+        });
 
         setSorting(
             initialData.query.sort.map((s) => ({
@@ -869,7 +880,7 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
 
             endpointQueryRef.current = nextQuery;
         }
-    }, [initialData.query, KEYS, url]);
+    }, [initialData.query, KEYS, url, updateState]);
 
     // Automatically recover from an out-of-range page. When records are deleted
     // or modified, the server may report a current_page greater than last_page
@@ -895,8 +906,9 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
         }
 
         recoveredPageRef.current = { page: current_page, url: endpoint };
+        updateState((prev) => ({ ...prev, page: last_page }));
         visitWithParams({ [KEYS.page]: last_page }, { forceReplace: true });
-    }, [initialData.meta, visitWithParams, KEYS.page, url]);
+    }, [initialData.meta, visitWithParams, KEYS.page, url, updateState]);
 
     useEffect(() => {
         return () => {
@@ -933,7 +945,7 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
         setGlobalFilter('');
         setColumnSearches({});
         setColumnFilters([]);
-        setState((prev) => ({
+        updateState((prev) => ({
             ...prev,
             search: '',
             searches: {},
@@ -956,7 +968,7 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
         });
 
         visitWithParams(resetParams, { replace: true });
-    }, [visitWithParams, KEYS.search, KEYS.searches, KEYS.filters, KEYS.page, columnSearches, state.filters]);
+    }, [visitWithParams, KEYS.search, KEYS.searches, KEYS.filters, KEYS.page, columnSearches, state.filters, updateState]);
 
     const isFiltered = useMemo(() => {
         return (
@@ -1036,7 +1048,6 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
     return {
         table,
         state,
-        setState,
         handlePageChange,
         handlePerPageChange,
         handleSortChange,

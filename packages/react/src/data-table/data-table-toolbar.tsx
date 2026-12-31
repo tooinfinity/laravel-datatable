@@ -3,10 +3,11 @@
 import React, { type ReactNode, useState, useMemo } from 'react';
 import { type ReactTable, type RowData } from '@tanstack/react-table';
 import type { DataTableColumnMeta, DataTableFeatures } from './table-features';
-import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
+import { Input } from './ui/input';
+import { Button } from './ui/button';
+import { Badge } from './ui/badge';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { DataTableColumnVisibility } from './data-table-column-visibility';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -208,8 +209,15 @@ export function DataTableFilterChip({
                     className="h-8 px-2.5 text-xs gap-1.5 text-foreground hover:bg-accent"
                     aria-haspopup="true"
                     aria-expanded={menuOpen}
+                    aria-label={activeCount > 0 ? `${label} • ${activeCount} selected` : label}
                 >
-                    {activeCount > 0 ? `${label} • ${activeCount} selected` : label}
+                    {label}
+                    {activeCount > 0 && (
+                        <>
+                            <span className="sr-only"> • {activeCount} selected</span>
+                            <Badge className="ml-1 border-transparent bg-secondary px-1.5 text-secondary-foreground">{activeCount}</Badge>
+                        </>
+                    )}
                 </Button>
             </DropdownMenuTrigger>
             {menuOpen && (
@@ -385,13 +393,27 @@ export function DataTableToolbar<TData extends RowData = Record<string, unknown>
     return (
         <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-1 flex-wrap items-center gap-2">
-                <Input
-                    placeholder="Search..."
-                    value={search}
-                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => onSearchChange(e.target.value)}
-                    className="h-8 w-full min-w-[150px] sm:w-[200px] lg:w-[250px]"
-                    aria-label="Global search"
-                />
+                <div className="relative w-full min-w-[150px] sm:w-[200px] lg:w-[250px]">
+                    <Input
+                        placeholder="Search..."
+                        value={search}
+                        onChange={(e: React.ChangeEvent<HTMLInputElement>) => onSearchChange(e.target.value)}
+                        className="h-8 pr-8"
+                        aria-label="Global search"
+                    />
+                    {search && (
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => onSearchChange('')}
+                            className="absolute right-0 top-0 h-8 w-8 text-muted-foreground"
+                            aria-label="Clear search"
+                        >
+                            <span aria-hidden="true">×</span>
+                        </Button>
+                    )}
+                </div>
                 {isFiltered && onReset && (
                     <Button
                         variant="ghost"
@@ -451,16 +473,16 @@ export function DataTableToolbar<TData extends RowData = Record<string, unknown>
                         <label htmlFor="per-page" className="text-sm text-muted-foreground whitespace-nowrap">
                             Show
                         </label>
-                        <Select value={String(perPage)} onValueChange={(value: string) => onPerPageChange(Number(value))}>
-                            <SelectTrigger id="per-page" className="h-8 w-[80px]">
-                                <SelectValue placeholder="Per page" />
+                        <Select value={String(perPage)} onValueChange={(value) => onPerPageChange(Number(value))}>
+                            <SelectTrigger id="per-page" aria-label="Rows per page" className="w-20">
+                                <SelectValue />
                             </SelectTrigger>
-                            <SelectContent side="bottom">
-                                {perPageOptions.map((option) => (
-                                    <SelectItem key={String(option)} value={String(option)}>
-                                        {option}
-                                    </SelectItem>
-                                ))}
+                            <SelectContent>
+                            {perPageOptions.map((option) => (
+                                <SelectItem key={String(option)} value={String(option)}>
+                                    {option}
+                                </SelectItem>
+                            ))}
                             </SelectContent>
                         </Select>
                         <span className="text-sm text-muted-foreground whitespace-nowrap">per page</span>

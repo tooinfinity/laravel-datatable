@@ -16,12 +16,12 @@ import type {
     CellContext,
     ColumnDef,
     ColumnFiltersState,
-    ColumnVisibilityState,
     PaginationState,
     Row,
     RowData,
     RowSelectionState,
     SortingState,
+    ColumnVisibilityState,
 } from '@tanstack/react-table';
 import type { DataTableFeatures } from './table-features';
 
@@ -49,6 +49,14 @@ export interface DataTableProps<TData extends RowData> {
     enableRowSelection?: boolean | ((row: Row<DataTableFeatures, TData>) => boolean);
     /** Callback fired when row selection changes. */
     onRowSelectionChange?: (_selection: RowSelectionState) => void;
+    /** Called with the next server query state; no transport is chosen by the package. */
+    onQueryChange?: (_state: DataTableState) => void;
+    /** Controlled loading state for consumer-managed requests. */
+    isLoading?: boolean;
+    /** Optional consumer-rendered error state. */
+    error?: ReactNode;
+    /** Renders actions for rows selected on the current page. */
+    selectedActions?: (_context: DataTableSelectedActionsContext<TData>) => ReactNode;
     /** Options forwarded to the Inertia `router.visit` call. */
     visitOptions?: DataTableVisitOptions;
     /**
@@ -101,6 +109,13 @@ export interface DataTableRowActionsContext<TData extends RowData = Record<strin
 export type DataTableRowActions<TData extends RowData = Record<string, unknown>> = (
     context: DataTableRowActionsContext<TData>
 ) => ReactNode;
+
+export interface DataTableSelectedActionsContext<TData extends RowData = Record<string, unknown>> {
+    /** Selected rows present in the currently loaded response page. */
+    rows: TData[];
+    /** Clears the current client-side selection. */
+    clearSelection: () => void;
+}
 
 /** Validation errors reported by the Inertia response. */
 export type DataTableErrors = Record<string, string>;
@@ -215,6 +230,8 @@ export interface DataTableOptions<TData extends RowData = Record<string, unknown
     enableRowSelection?: boolean | ((row: Row<DataTableFeatures, TData>) => boolean);
     /** Callback fired when row selection changes. */
     onRowSelectionChange?: (_selection: RowSelectionState) => void;
+    /** Called with the next server query state; no transport is chosen by the package. */
+    onQueryChange?: (_state: DataTableState) => void;
 }
 
 export type DataTableColumnDef<TData extends RowData = Record<string, unknown>> = ColumnDef<

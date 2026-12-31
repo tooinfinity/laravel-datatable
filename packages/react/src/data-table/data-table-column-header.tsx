@@ -2,7 +2,7 @@
 
 import { type Column, type Header, type RowData, flexRender } from '@tanstack/react-table';
 import type { DataTableFeatures } from './table-features';
-import { Button } from '@/components/ui/button';
+import { Button } from './ui/button';
 import { TableHead } from '@/components/ui/table';
 
 interface DataTableColumnHeaderProps<TData extends RowData> {

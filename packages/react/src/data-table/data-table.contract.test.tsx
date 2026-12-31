@@ -12,11 +12,14 @@ import type {
     DataTableResponse,
 } from './types';
 import { useDataTable } from './use-data-table';
+import { registerDataTableInertiaVisit } from './use-data-table';
 
 vi.mock('@inertiajs/react', () => ({
     router: { visit: vi.fn() },
     usePage: () => ({ props: {} }),
 }));
+
+registerDataTableInertiaVisit((url, options) => router.visit(url, options as never));
 
 type ContractRow = {
     id: number;

@@ -4,8 +4,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DataTable } from './data-table';
 import type { DataTableResponse } from './types';
 import { useDataTable } from './use-data-table';
+import { registerDataTableInertiaVisit } from './use-data-table';
 
 vi.unmock('@tanstack/react-table');
+
+registerDataTableInertiaVisit((url, options) => router.visit(url, options as never));
 
 interface TestRow {
     id: number;
@@ -45,7 +48,7 @@ function createData(filters: Array<{ column: string; value: unknown }> = []): Da
     };
 }
 
-describe('useDataTable with TanStack Table v9', () => {
+describe('useDataTable with TanStack Table v8', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         global.location.search = '';
@@ -58,7 +61,7 @@ describe('useDataTable with TanStack Table v9', () => {
         expect(element).toBeTruthy();
     });
 
-    it('uses the v9 table state API and renders server rows', () => {
+    it('uses controlled v8 table state and renders server rows', () => {
         const data = createData();
         let capturedResult: ReturnType<typeof useDataTable<TestRow>> | null = null;
         const TestWrapper = () => {
@@ -69,14 +72,14 @@ describe('useDataTable with TanStack Table v9', () => {
         render(<TestWrapper />);
 
         expect(capturedResult).not.toBeNull();
-        expect(capturedResult!.table.state.sorting).toEqual([{ id: 'name', desc: false }]);
-        expect(capturedResult!.table.state.pagination.pageSize).toBe(25);
-        expect(capturedResult!.table.state.columnVisibility).toEqual({ id: true, name: true });
+        expect(capturedResult!.state.sort).toEqual([{ column: 'name', direction: 'asc' }]);
+        expect(capturedResult!.state.perPage).toBe(25);
+        expect(capturedResult!.table.getAllLeafColumns().map((column) => column.getIsVisible())).toEqual([true, true]);
         expect(capturedResult!.table.getAllLeafColumns()).toHaveLength(2);
         expect(capturedResult!.table.getRowModel().rows).toHaveLength(2);
     });
 
-    it('publishes active server filters through the v9 state API', () => {
+    it('publishes active server filters through the controlled state', () => {
         const data = createData([{ column: 'name', value: 'Ada' }]);
         let capturedResult: ReturnType<typeof useDataTable<TestRow>> | null = null;
         const TestWrapper = () => {
@@ -86,12 +89,10 @@ describe('useDataTable with TanStack Table v9', () => {
 
         render(<TestWrapper />);
 
-        expect(capturedResult!.table.state.columnFilters).toEqual([
-            { id: 'name', value: 'Ada' },
-        ]);
+        expect(capturedResult!.state.filters).toEqual({ name: 'Ada' });
     });
 
-    it('sends v9 sorting changes through Inertia', () => {
+    it('sends sorting changes through the optional Inertia integration', async () => {
         const data = createData();
         let capturedResult: ReturnType<typeof useDataTable<TestRow>> | null = null;
         const TestWrapper = () => {
@@ -109,9 +110,9 @@ describe('useDataTable with TanStack Table v9', () => {
             nameColumn?.toggleSorting(true);
         });
 
-        expect(router.visit).toHaveBeenCalledWith(
+        await vi.waitFor(() => expect(router.visit).toHaveBeenCalledWith(
             '/?sort=-name',
             expect.any(Object)
-        );
+        ));
     });
 });

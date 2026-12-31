@@ -59,8 +59,11 @@ try {
   const tarballPath = path.join(packDirectory, archive.filename);
   const bundle = await readFile(path.join(repositoryRoot, 'packages/react/dist/index.js'), 'utf8');
 
-  for (const peer of ['react', 'react/jsx-runtime', '@inertiajs/react', '@tanstack/react-table', '@radix-ui/react-dropdown-menu']) {
-    assert.ok(bundle.includes(`from "${peer}"`), `${peer} should remain external`);
+  for (const dependency of ['react', 'react/jsx-runtime', '@inertiajs/react', '@tanstack/react-table', 'radix-ui', 'class-variance-authority', 'lucide-react']) {
+    assert.ok(
+      bundle.includes(`from "${dependency}"`) || bundle.includes(`import("${dependency}")`),
+      `${dependency} should remain external`,
+    );
   }
 
   for (const bundledRuntime of ['react.transitional.element', 'react.react-server', 'jsxDEV']) {
@@ -86,6 +89,7 @@ try {
   assert.match(packageManifest.version, stableSemver, 'the npm package version must be stable SemVer');
 
   for (const [dependency, range] of Object.entries(packageManifest.peerDependencies ?? {})) {
+    if (packageManifest.peerDependenciesMeta?.[dependency]?.optional) continue;
     assert.ok(typeof range === 'string' && range.trim(), `${dependency} should declare a peer version range`);
     assert.equal(
       consumerDependencies[dependency],

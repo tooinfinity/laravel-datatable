@@ -1,7 +1,9 @@
 import React from 'react';
+import { router } from '@inertiajs/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useDataTable } from './use-data-table';
+import { registerDataTableInertiaVisit } from './use-data-table';
 import { DataTableToolbar } from './data-table-toolbar';
 
 vi.mock('@inertiajs/react', () => ({
@@ -11,48 +13,7 @@ vi.mock('@inertiajs/react', () => ({
     usePage: () => ({ props: {} }),
 }));
 
-vi.mock('@tanstack/react-table', () => ({
-    createColumnHelper: () => ({
-        accessor: (key: unknown, options: Record<string, unknown>) => ({
-            ...options,
-            id: options.id ?? 'column',
-            accessorFn: typeof key === 'function' ? key : undefined,
-        }),
-    }),
-    flexRender: (render: (props: unknown) => React.ReactNode, propsArg: unknown) => render?.(propsArg) ?? null,
-    tableFeatures: (features: Record<string, unknown>) => features,
-    columnFilteringFeature: {},
-    columnVisibilityFeature: {},
-    globalFilteringFeature: {},
-    rowPaginationFeature: {},
-    rowSelectionFeature: {},
-    rowSortingFeature: {},
-    metaHelper: () => ({}),
-    useTable: (options: Record<string, unknown>) => {
-        const data: Array<Record<string, unknown>> = options.data ?? [];
-        const getRowId = options.getRowId ?? ((_row: unknown, index: number) => String(index));
-        const rows = data.map((row, index) => {
-            const rowId = getRowId(row, index);
-            return {
-                id: rowId,
-                original: row,
-                index,
-                getIsSelected: () => {
-                    const rowSelection = (options.state?.rowSelection ?? {}) as Record<string, boolean>;
-                    return !!rowSelection[rowId];
-                },
-            };
-        });
-        return {
-            ...options,
-            getHeaderGroups: () => [],
-            getRowModel: () => ({ rows }),
-            getAllLeafColumns: () => options.columns ?? [],
-            state: options.state ?? {},
-            setState: vi.fn(),
-        };
-    },
-}));
+registerDataTableInertiaVisit((url, options) => router.visit(url, options as never));
 
 // Local test-only mock of the dropdown-menu shim. The real shim's
 // DropdownMenuTrigger does not toggle `open`, so the menu would never render
@@ -218,7 +179,6 @@ Object.defineProperty(global, 'location', {
     writable: true,
 });
 
-const { router } = await import('@inertiajs/react');
 
 function createMockData(overrides: Record<string, unknown> = {}) {
     return {
@@ -254,7 +214,7 @@ function createMockData(overrides: Record<string, unknown> = {}) {
 
 /** Reads the column definitions that were handed to the table. */
 function capturedColumns(result: ReturnType<typeof useDataTable>) {
-    return (result.table as unknown as { columns: Array<Record<string, unknown>> }).columns;
+    return (result.table.options as unknown as { columns: Array<Record<string, unknown>> }).columns;
 }
 
 describe('useDataTable', () => {
