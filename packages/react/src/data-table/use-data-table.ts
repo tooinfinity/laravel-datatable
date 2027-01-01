@@ -71,7 +71,7 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
 }: DataTableOptions<TData>) {
     const debounceTimersRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
     const sortingRef = useRef<SortingState>([]);
-    const inertiaVisitGenerationRef = useRef(0);
+    const inertiaVisitLifecycleRef = useRef({ endpoint: url, generation: 0, mounted: false });
     // Effective query params for an explicit endpoint URL, retained across
     // sequential visits so search→pagination and clear→pagination keep their
     // related parameters instead of rebuilding from the configured URL each
@@ -105,9 +105,14 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
     });
 
     useIsomorphicLayoutEffect(() => {
-        inertiaVisitGenerationRef.current += 1;
+        const lifecycle = inertiaVisitLifecycleRef.current;
+        if (lifecycle.endpoint !== url) {
+            lifecycle.endpoint = url;
+            lifecycle.generation += 1;
+        }
+        lifecycle.mounted = true;
         return () => {
-            inertiaVisitGenerationRef.current += 1;
+            lifecycle.mounted = false;
         };
     }, [url]);
 
@@ -597,16 +602,26 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
                 return;
             }
 
-            const visitGeneration = inertiaVisitGenerationRef.current;
+            const visitLifecycle = inertiaVisitLifecycleRef.current;
+            const visitGeneration = visitLifecycle.generation;
+            const visitEndpoint = url;
             const visitWithInertia = async () => {
                 try {
                     const { router } = await import('@inertiajs/react');
-                    if (visitGeneration !== inertiaVisitGenerationRef.current) {
+                    if (
+                        !visitLifecycle.mounted ||
+                        visitGeneration !== visitLifecycle.generation ||
+                        visitEndpoint !== visitLifecycle.endpoint
+                    ) {
                         return;
                     }
                     router.visit(visitUrl, inertiaOptions as never);
                 } catch (error: unknown) {
-                    if (visitGeneration !== inertiaVisitGenerationRef.current) {
+                    if (
+                        !visitLifecycle.mounted ||
+                        visitGeneration !== visitLifecycle.generation ||
+                        visitEndpoint !== visitLifecycle.endpoint
+                    ) {
                         return;
                     }
                     const networkError = error instanceof Error ? error : new Error(String(error));
@@ -803,12 +818,16 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
         const filtersTimersPending = Object.keys(debounceTimersRef.current).some((k) =>
             k.startsWith('filters.')
         );
+        const columnClearTimerPending = Object.keys(debounceTimersRef.current).some((k) =>
+            k.startsWith('column.') && k.endsWith('.clear')
+        );
 
         // Only sync when no pending timer (user has stopped typing or server initiated change)
         const shouldSyncSearch = !searchTimerPending;
-        const shouldSyncSearches = !searchesTimersPending;
-        const shouldSyncFilters = !filtersTimersPending;
-        const hasPendingDebouncedQuery = searchTimerPending || searchesTimersPending || filtersTimersPending;
+        const shouldSyncSearches = !searchesTimersPending && !columnClearTimerPending;
+        const shouldSyncFilters = !filtersTimersPending && !columnClearTimerPending;
+        const hasPendingDebouncedQuery =
+            searchTimerPending || searchesTimersPending || filtersTimersPending || columnClearTimerPending;
         const incomingSort = initialData.query.sort.map((s) => ({
             column: s.column,
             direction: s.direction as 'asc' | 'desc',

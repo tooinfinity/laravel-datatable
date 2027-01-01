@@ -1021,6 +1021,37 @@ describe('useDataTable', () => {
         expect(capturedResult!.state.page).toBe(1);
     });
 
+    it('preserves a pending column clear when an earlier response arrives', () => {
+        const responseData = createMockData({
+            meta: { ...createMockData().meta, current_page: 2, last_page: 4 },
+            query: {
+                ...createMockData().query,
+                page: 2,
+                filters: [{ column: 'status', value: 'active' }],
+            },
+        });
+        const onQueryChange = vi.fn();
+        let capturedResult: ReturnType<typeof useDataTable> | null = null;
+        const TestWrapper = ({ data }: { data: ReturnType<typeof createMockData> }) => {
+            capturedResult = useDataTable({ data, onQueryChange });
+            return null;
+        };
+        const { rerender } = render(<TestWrapper data={responseData} />);
+
+        act(() => capturedResult!.handleClearColumnFilter('status'));
+        rerender(
+            <TestWrapper
+                data={createMockData({
+                    meta: { ...responseData.meta, current_page: 2 },
+                    query: { ...responseData.query, page: 2 },
+                })}
+            />
+        );
+        act(() => vi.advanceTimersByTime(300));
+
+        expect(onQueryChange).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1, filters: {} }));
+    });
+
     it('overrides query parameters already present on the configured URL', () => {
         const initialData = createMockData({
             query: { ...createMockData().query, page: 3 },
@@ -3607,6 +3638,31 @@ describe('useDataTable', () => {
                 '/?page=2',
                 expect.objectContaining({ replace: true, only: ['data'] })
             );
+        });
+
+        it('recovers once under Strict Mode while the lazy Inertia import resolves', async () => {
+            registerDataTableInertiaVisit(null);
+            const data = outOfRangeData();
+            const TestWrapper = () => {
+                useDataTable({ data });
+                return null;
+            };
+
+            try {
+                render(
+                    <React.StrictMode>
+                        <TestWrapper />
+                    </React.StrictMode>
+                );
+                await act(async () => {
+                    await Promise.resolve();
+                });
+
+                expect(router.visit).toHaveBeenCalledTimes(1);
+                expect(router.visit).toHaveBeenCalledWith('/?page=2', expect.objectContaining({ replace: true }));
+            } finally {
+                registerDataTableInertiaVisit((url, options) => router.visit(url, options as never));
+            }
         });
 
         it('does not navigate when the current page is already valid', () => {
