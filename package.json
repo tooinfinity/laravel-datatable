@@ -18,6 +18,7 @@
     "test:compiler": "vitest run --config vitest.compiler.config.ts",
     "test:npm-package": "node scripts/verify-npm-package.mjs",
     "test:registry-consumer": "node scripts/verify-registry-consumer.mjs",
+    "test:webpack-consumer": "node scripts/verify-webpack-consumer.mjs",
     "bench": "vitest bench --run",
     "build": "tsc && npm run build --workspace=@tooinfinity/laravel-datatable-react",
     "preregistry:build": "node -e \"require('node:fs').rmSync('public/r', { recursive: true, force: true })\"",

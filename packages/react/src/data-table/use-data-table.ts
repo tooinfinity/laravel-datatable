@@ -43,8 +43,6 @@ import {
 } from './endpoint-query-merge';
 import type { QueryKeys } from './endpoint-query-merge';
 
-type ColumnSearchesState = Record<string, string>;
-
 type StateUpdater<T> = T | ((_old: T) => T);
 
 /** Id of the client side column that renders the row actions. */
@@ -279,26 +277,28 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
         return [...(selectionColumn ? [selectionColumn] : []), ...serverColumns, ...clientColumns, actionsColumn];
     }, [initialData.columns, columnHelper, columnOverrides, cells, actions, enableRowSelection]);
 
-    const [sorting, setSorting] = useState<SortingState>(
-        state.sort.map((s) => ({ id: s.column, desc: s.direction === 'desc' }))
+    const sorting = useMemo<SortingState>(
+        () => state.sort.map((s) => ({ id: s.column, desc: s.direction === 'desc' })),
+        [state.sort]
     );
-
-    const [pagination, setPagination] = useState<PaginationState>({
-        pageIndex: state.page - 1,
-        pageSize: state.perPage,
-    });
-
-    const [globalFilter, setGlobalFilter] = useState<string>(state.search);
-
-    const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>(
-        Object.entries(state.filters).map(([key, value]) => ({ id: key, value })) as ColumnFiltersState
+    const pagination = useMemo<PaginationState>(
+        () => ({ pageIndex: state.page - 1, pageSize: state.perPage }),
+        [state.page, state.perPage]
     );
-
-    const [columnSearches, setColumnSearches] = useState<ColumnSearchesState>(state.searches);
+    const globalFilter = state.search;
+    const columnFilters = useMemo<ColumnFiltersState>(
+        () =>
+            Object.entries(state.filters)
+                .filter(([, value]) => value !== '' && value !== null && value !== undefined)
+                .map(([id, value]) => ({ id, value })),
+        [state.filters]
+    );
+    const columnSearches = state.searches;
 
     const [columnVisibility, setColumnVisibility] = useState<ColumnVisibilityState>(initialColumnVisibility);
 
     const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
+    const rowSelectionRef = useRef(rowSelection);
     // Tracks how many times the dataset has been replaced while the hook is
     // mounted. Used to namespace fallback row ids so that rows without a stable
     // id cannot silently inherit another row's selection when the data on the
@@ -321,20 +321,20 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
         }
     }, [initialData.data]);
 
+    const updateRowSelection = useCallback((updater: StateUpdater<RowSelectionState>) => {
+        const next = typeof updater === 'function' ? updater(rowSelectionRef.current) : updater;
+        rowSelectionRef.current = next;
+        setRowSelection(next);
+        return next;
+    }, []);
+
     const handleRowSelectionChange = useCallback(
         (updater: StateUpdater<RowSelectionState>) => {
-            setRowSelection((prev) => {
-                const next = typeof updater === 'function' ? updater(prev) : updater;
-                onRowSelectionChange?.(next);
-                return next;
-            });
+            const next = updateRowSelection(updater);
+            onRowSelectionChange?.(next);
         },
-        [onRowSelectionChange]
+        [onRowSelectionChange, updateRowSelection]
     );
-
-    useEffect(() => {
-        sortingRef.current = sorting;
-    }, [sorting]);
 
     const visitWithParams = useCallback(
         (params: Record<string, unknown>, overrides: { replace?: boolean; forceReplace?: boolean } = {}) => {
@@ -620,7 +620,7 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
     const handleSortChange = useCallback(
         (updater: StateUpdater<SortingState>) => {
             const newSorting = typeof updater === 'function' ? updater(sortingRef.current) : updater;
-            setSorting(newSorting);
+            sortingRef.current = newSorting;
             const sortString = newSorting
                 .map((s) => (s.desc ? `-${s.id}` : s.id))
                 .join(',');
@@ -633,10 +633,43 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
         [visitWithParams, KEYS.sort, updateState]
     );
 
+    const handlePaginationChange = useCallback(
+        (updater: StateUpdater<PaginationState>) => {
+            const previous = {
+                pageIndex: stateRef.current.page - 1,
+                pageSize: stateRef.current.perPage,
+            };
+            const next = typeof updater === 'function' ? updater(previous) : updater;
+            updateState((prev) => ({ ...prev, page: next.pageIndex + 1, perPage: next.pageSize }));
+        },
+        [updateState]
+    );
+
+    const handleGlobalFilterChange = useCallback(
+        (updater: StateUpdater<string>) => {
+            const next = typeof updater === 'function' ? updater(stateRef.current.search) : updater;
+            updateState((prev) => ({ ...prev, search: next }));
+        },
+        [updateState]
+    );
+
+    const handleColumnFiltersChange = useCallback(
+        (updater: StateUpdater<ColumnFiltersState>) => {
+            const previous = Object.entries(stateRef.current.filters)
+                .filter(([, value]) => value !== '' && value !== null && value !== undefined)
+                .map(([id, value]) => ({ id, value }));
+            const next = typeof updater === 'function' ? updater(previous) : updater;
+            updateState((prev) => ({
+                ...prev,
+                filters: Object.fromEntries(next.map(({ id, value }) => [id, value])),
+            }));
+        },
+        [updateState]
+    );
+
     const handlePageChange = useCallback(
         (page: number) => {
             updateState((prev) => ({ ...prev, page }));
-            setPagination((prev) => ({ ...prev, pageIndex: page - 1 }));
             visitWithParams({ [KEYS.page]: page });
         },
         [visitWithParams, KEYS.page, updateState]
@@ -645,7 +678,6 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
     const handlePerPageChange = useCallback(
         (pageSize: number) => {
             updateState((prev) => ({ ...prev, perPage: pageSize, page: 1 }));
-            setPagination((prev) => ({ ...prev, pageSize, pageIndex: 0 }));
             visitWithParams({ [KEYS.per_page]: pageSize, [KEYS.page]: 1 });
         },
         [visitWithParams, KEYS.per_page, KEYS.page, updateState]
@@ -653,9 +685,7 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
 
     const handleSearchChange = useCallback(
         (value: string) => {
-            setGlobalFilter(value);
             updateState((prev) => ({ ...prev, search: value, page: 1 }));
-            setPagination((prev) => ({ ...prev, pageIndex: 0 }));
             debouncedVisit('search', { [KEYS.search]: value, [KEYS.page]: 1 });
         },
         [debouncedVisit, KEYS.search, KEYS.page, updateState]
@@ -663,21 +693,11 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
 
     const handleColumnSearchChange = useCallback(
         (column: string, value: string) => {
-            setColumnSearches((prev) => {
-                const next = { ...prev };
-                if (value) {
-                    next[column] = value;
-                } else {
-                    delete next[column];
-                }
-                return next;
-            });
             updateState((prev) => ({
                 ...prev,
                 searches: { ...prev.searches, [column]: value },
                 page: 1,
             }));
-            setPagination((prev) => ({ ...prev, pageIndex: 0 }));
             debouncedVisit(`searches.${column}`, {
                 [`${KEYS.searches}[${column}]`]: value || undefined,
                 [KEYS.page]: 1,
@@ -688,21 +708,11 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
 
     const handleFilterChange = useCallback(
         (column: string, value: unknown) => {
-            setColumnFilters((prev) => {
-                const newFilters = new Map(prev.map((f) => [f.id, f.value]));
-                if (value === '' || value === null || value === undefined) {
-                    newFilters.delete(column);
-                } else {
-                    newFilters.set(column, value);
-                }
-                return Array.from(newFilters.entries()).map(([id, value]) => ({ id, value })) as ColumnFiltersState;
-            });
             updateState((prev) => ({
                 ...prev,
                 filters: { ...prev.filters, [column]: value },
                 page: 1,
             }));
-            setPagination((prev) => ({ ...prev, pageIndex: 0 }));
             const paramValue = value === '' || value === null || value === undefined ? undefined : value;
             debouncedVisit(`filters.${column}`, {
                 [`${KEYS.filters}[${column}]`]: paramValue,
@@ -723,15 +733,6 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
                 delete debounceTimersRef.current[`searches.${column}`];
             }
 
-            setColumnFilters((prev) => prev.filter((f) => f.id !== column));
-            if (clearSearch) {
-                setColumnSearches((prev) => {
-                    const next = { ...prev };
-                    delete next[column];
-                    return next;
-                });
-            }
-
             updateState((prev) => {
                 const nextFilters = { ...prev.filters };
                 delete nextFilters[column];
@@ -746,8 +747,6 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
                     page: 1,
                 };
             });
-            setPagination((prev) => ({ ...prev, pageIndex: 0 }));
-
             const params: Record<string, undefined | number> = {
                 [`${KEYS.filters}[${column}]`]: undefined,
                 [KEYS.page]: 1,
@@ -794,41 +793,23 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
         const shouldSyncSearches = !searchesTimersPending;
         const shouldSyncFilters = !filtersTimersPending;
         const hasPendingDebouncedQuery = searchTimerPending || searchesTimersPending || filtersTimersPending;
+        const incomingSort = initialData.query.sort.map((s) => ({
+            column: s.column,
+            direction: s.direction as 'asc' | 'desc',
+        }));
+        sortingRef.current = incomingSort.map((sort) => ({
+            id: sort.column,
+            desc: sort.direction === 'desc',
+        }));
 
         updateState((prev) => ({
             page: hasPendingDebouncedQuery ? prev.page : initialData.query.page,
             perPage: initialData.query.per_page,
             search: shouldSyncSearch ? incomingSearch : prev.search,
-            sort: initialData.query.sort.map((s) => ({
-                column: s.column,
-                direction: s.direction as 'asc' | 'desc',
-            })),
+            sort: incomingSort,
             searches: shouldSyncSearches ? incomingSearches : prev.searches,
             filters: shouldSyncFilters ? incomingFilters : prev.filters,
         }));
-
-        setSorting(
-            initialData.query.sort.map((s) => ({
-                id: s.column,
-                desc: s.direction === 'desc',
-            }))
-        );
-        setPagination({
-            pageIndex: (hasPendingDebouncedQuery ? stateRef.current.page : initialData.query.page) - 1,
-            pageSize: initialData.query.per_page,
-        });
-
-        if (shouldSyncSearch) {
-            setGlobalFilter(incomingSearch);
-        }
-        if (shouldSyncFilters) {
-            setColumnFilters(
-                Object.entries(incomingFilters).map(([id, value]) => ({ id, value })) as ColumnFiltersState
-            );
-        }
-        if (shouldSyncSearches) {
-            setColumnSearches(incomingSearches);
-        }
 
         // Reconcile the retained endpoint query with the authoritative server
         // state so pagination and other visits use the current values rather
@@ -946,9 +927,6 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
         Object.values(debounceTimersRef.current).forEach((timer) => clearTimeout(timer));
         debounceTimersRef.current = {};
 
-        setGlobalFilter('');
-        setColumnSearches({});
-        setColumnFilters([]);
         updateState((prev) => ({
             ...prev,
             search: '',
@@ -956,8 +934,6 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
             filters: {},
             page: 1,
         }));
-        setPagination((prev) => ({ ...prev, pageIndex: 0 }));
-
         const resetParams: Record<string, undefined | number> = {
             [KEYS.search]: undefined,
             [KEYS.page]: 1,
@@ -997,9 +973,9 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
             rowSelection,
         },
         onSortingChange: handleSortChange,
-        onPaginationChange: setPagination,
-        onGlobalFilterChange: setGlobalFilter,
-        onColumnFiltersChange: setColumnFilters,
+        onPaginationChange: handlePaginationChange,
+        onGlobalFilterChange: handleGlobalFilterChange,
+        onColumnFiltersChange: handleColumnFiltersChange,
         onColumnVisibilityChange: handleColumnVisibilityChange,
         onRowSelectionChange: handleRowSelectionChange,
         enableRowSelection,
@@ -1062,7 +1038,7 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
         handleResetFilters,
         isFiltered,
         rowSelection,
-        setRowSelection,
+        setRowSelection: updateRowSelection,
         perPageOptions,
         columnSearches,
         isLoading,

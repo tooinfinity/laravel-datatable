@@ -51,6 +51,7 @@ const DataTableComponent = forwardRef<HTMLTableElement, DataTableProps<Record<st
         },
         ref
     ) => {
+        const hasExternalError = externalError !== null && externalError !== undefined;
         const mergedVisitOptions = useMemo<DataTableVisitOptions>(
             () => ({
                 ...visitOptions,
@@ -114,8 +115,8 @@ const DataTableComponent = forwardRef<HTMLTableElement, DataTableProps<Record<st
                 >
                     {toolbar}
                 </DataTableToolbar>
-                {externalError && <DataTableError error={externalError} />}
-                {!externalError && error && <DataTableError error={error} />}
+                {hasExternalError && <DataTableError error={externalError} />}
+                {!hasExternalError && error && <DataTableError error={error} />}
                 <div className="rounded-md border">
                     <Table ref={ref} className="w-full caption-bottom text-sm" aria-busy={externalLoading || isLoading} {...props}>
                         <TableHeader>

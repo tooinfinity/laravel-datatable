@@ -34,6 +34,12 @@ try {
     ['exec', '--', 'shadcn', 'add', registryPath, '--cwd', consumerDirectory, '--yes', '--overwrite'],
     repositoryRoot,
   );
+  const consumerPackage = JSON.parse(await readFile(path.join(consumerDirectory, 'package.json'), 'utf8'));
+  assert.equal(
+    consumerPackage.dependencies?.['class-variance-authority'],
+    '^0.7.1',
+    'the registry install should declare the runtime dependency used by the bundled Button and Badge',
+  );
   runNpm(['install', '--no-audit', '--no-fund'], consumerDirectory);
   runNpm(['run', 'typecheck'], consumerDirectory);
   runNpm(['run', 'build'], consumerDirectory);

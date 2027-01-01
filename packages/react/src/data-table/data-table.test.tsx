@@ -757,6 +757,25 @@ describe('DataTable customization', () => {
         expect(screen.queryByRole('region', { name: 'Selected row actions' })).not.toBeInTheDocument();
     });
 
+    it('calls the row-selection callback once under Strict Mode', () => {
+        const onRowSelectionChange = vi.fn();
+
+        render(
+            <React.StrictMode>
+                <DataTable
+                    data={createData()}
+                    enableRowSelection
+                    onRowSelectionChange={onRowSelectionChange}
+                />
+            </React.StrictMode>
+        );
+
+        fireEvent.click(screen.getByRole('checkbox', { name: 'Select Ada' }));
+
+        expect(onRowSelectionChange).toHaveBeenCalledTimes(1);
+        expect(onRowSelectionChange).toHaveBeenCalledWith({ 'id:1': true });
+    });
+
     it('selects only loaded page rows and exposes an indeterminate header checkbox', () => {
         render(
             <DataTable
@@ -800,6 +819,12 @@ describe('DataTable customization', () => {
         expect(screen.getByRole('table')).toHaveAttribute('aria-busy', 'true');
         expect(screen.getByRole('alert')).toHaveTextContent('Request failed');
         expect(screen.getByLabelText('Loading table results')).toBeInTheDocument();
+    });
+
+    it('renders zero as a consumer-provided error node', () => {
+        render(<DataTable data={createData()} error={0} />);
+
+        expect(screen.getByRole('alert')).toHaveTextContent('0');
     });
 
     it('includes active perPage in options when missing from perPageOptions', async () => {

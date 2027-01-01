@@ -134,6 +134,7 @@
         "@tanstack/react-table@^9.3.1",
         "@inertiajs/react",
         "cn",
+        "class-variance-authority@^0.7.1",
         "lucide-react",
         "radix-ui"
       ],
