@@ -590,6 +590,7 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
 
             void import('@inertiajs/react').then(({ router }) => router.visit(visitUrl, inertiaOptions as never)).catch((error: unknown) => {
                 const networkError = error instanceof Error ? error : new Error(String(error));
+                settlePendingEndpoint();
                 setIsLoading(false);
                 visitOptions?.onNetworkError?.(networkError);
             });
@@ -787,21 +788,17 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
         const shouldSyncSearches = !searchesTimersPending;
         const shouldSyncFilters = !filtersTimersPending;
 
-        setState((prev) => {
-            const next = {
-                page: initialData.query.page,
-                perPage: initialData.query.per_page,
-                search: shouldSyncSearch ? incomingSearch : prev.search,
-                sort: initialData.query.sort.map((s) => ({
-                    column: s.column,
-                    direction: s.direction as 'asc' | 'desc',
-                })),
-                searches: shouldSyncSearches ? incomingSearches : prev.searches,
-                filters: shouldSyncFilters ? incomingFilters : prev.filters,
-            };
-            stateRef.current = next;
-            return next;
-        });
+        updateState((prev) => ({
+            page: initialData.query.page,
+            perPage: initialData.query.per_page,
+            search: shouldSyncSearch ? incomingSearch : prev.search,
+            sort: initialData.query.sort.map((s) => ({
+                column: s.column,
+                direction: s.direction as 'asc' | 'desc',
+            })),
+            searches: shouldSyncSearches ? incomingSearches : prev.searches,
+            filters: shouldSyncFilters ? incomingFilters : prev.filters,
+        }));
 
         setSorting(
             initialData.query.sort.map((s) => ({

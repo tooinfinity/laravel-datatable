@@ -255,8 +255,10 @@ describe('DataTableToolbar narrow-viewport behavior', () => {
 
         const search = screen.getByLabelText('Global search');
 
-        const toolbar = search.closest('.flex.flex-wrap.items-center.gap-2');
+        const toolbar = search.parentElement?.parentElement;
+        expect(toolbar).not.toBeNull();
         expect(toolbar).toHaveClass('flex-wrap');
+        expect(toolbar).toHaveClass('items-center', 'gap-2');
         expect(toolbar).toContainElement(screen.getByRole('button', { name: 'Custom action' }));
     });
 });

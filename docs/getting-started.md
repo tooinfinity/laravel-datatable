@@ -55,7 +55,7 @@ The components use Tailwind utility classes. With Tailwind CSS v4, register the 
 }
 ```
 
-The theme defines the semantic colors used by the components. Adjust these values to match your application. See the [npm package README](../packages/react/README.md#tailwind-css-4-and-themes) for the complete light/dark token mapping.
+The theme defines the semantic colors used by the components. Adjust these values to match your application. See the [npm package README](https://github.com/tooinfinity/laravel-datatable/blob/main/packages/react/README.md#tailwind-css-4-and-themes) for the complete light/dark token mapping.
 
 ### shadcn registry
 

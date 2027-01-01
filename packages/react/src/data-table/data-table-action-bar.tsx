@@ -22,7 +22,7 @@ export function DataTableActionBar({ selectedCount, onClearSelection, children }
                 {selectedCount} row{selectedCount === 1 ? '' : 's'} selected on this page
             </span>
             {children}
-            <Button variant="ghost" size="sm" onClick={onClearSelection}>
+            <Button type="button" variant="ghost" size="sm" onClick={onClearSelection}>
                 Clear selection
             </Button>
         </div>

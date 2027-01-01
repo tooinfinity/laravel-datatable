@@ -47,7 +47,7 @@ export function DataTableColumnVisibility<TData extends RowData>({
                     {columns.map((column: Column<DataTableFeatures, TData, unknown>) => (
                         <DropdownMenuCheckboxItem
                             key={column.id}
-                            className="flex items-center gap-2 px-2 py-1 text-sm cursor-pointer rounded-sm hover:bg-accent"
+                            className="flex items-center gap-2 pr-2 py-1 text-sm cursor-pointer rounded-sm hover:bg-accent"
                             checked={column.getIsVisible()}
                             onCheckedChange={(checked: boolean) => column.toggleVisibility(checked)}
                             onSelect={(event) => event.preventDefault()}

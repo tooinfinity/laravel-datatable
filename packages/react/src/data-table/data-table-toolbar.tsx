@@ -256,7 +256,7 @@ export function DataTableFilterChip({
                                 onCheckedChange={(checked) => {
                                     handleFilterCheckboxChange(option.value, checked);
                                 }}
-                                className={`flex items-center gap-2 px-2 py-1 text-xs rounded cursor-pointer ${
+                                className={`flex items-center gap-2 pr-2 py-1 text-xs rounded cursor-pointer ${
                                     filterValueMatches(filterValue, option.value)
                                         ? 'bg-primary/10 text-primary font-medium'
                                         : 'hover:bg-accent'
@@ -278,7 +278,7 @@ export function DataTableFilterChip({
                                 onCheckedChange={(checked) => {
                                     handleMultiSelectCheckboxChange(option.value, checked);
                                 }}
-                                className={`flex items-center gap-2 px-2 py-1 text-xs rounded cursor-pointer ${
+                                className={`flex items-center gap-2 pr-2 py-1 text-xs rounded cursor-pointer ${
                                     filterValueMatches(filterValue, option.value)
                                         ? 'bg-primary/10 text-primary font-medium'
                                         : 'hover:bg-accent'
@@ -300,7 +300,7 @@ export function DataTableFilterChip({
                     >
                         <DropdownMenuRadioItem
                             value="true"
-                            className={`flex items-center gap-2 px-2 py-1 text-xs rounded cursor-pointer ${
+                            className={`flex items-center gap-2 pr-2 py-1 text-xs rounded cursor-pointer ${
                                 filterValueMatchesBoolean(filterValue) === 'true'
                                     ? 'bg-primary/10 text-primary font-medium'
                                     : 'hover:bg-accent'
@@ -310,7 +310,7 @@ export function DataTableFilterChip({
                         </DropdownMenuRadioItem>
                         <DropdownMenuRadioItem
                             value="false"
-                            className={`flex items-center gap-2 px-2 py-1 text-xs rounded cursor-pointer ${
+                            className={`flex items-center gap-2 pr-2 py-1 text-xs rounded cursor-pointer ${
                                 filterValueMatchesBoolean(filterValue) === 'false'
                                     ? 'bg-primary/10 text-primary font-medium'
                                     : 'hover:bg-accent'
@@ -478,11 +478,11 @@ export function DataTableToolbar<TData extends RowData = Record<string, unknown>
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
-                            {perPageOptions.map((option) => (
-                                <SelectItem key={String(option)} value={String(option)}>
-                                    {option}
-                                </SelectItem>
-                            ))}
+                                {[...new Set([...perPageOptions, perPage])].map((option) => (
+                                    <SelectItem key={String(option)} value={String(option)}>
+                                        {option}
+                                    </SelectItem>
+                                ))}
                             </SelectContent>
                         </Select>
                         <span className="text-sm text-muted-foreground whitespace-nowrap">per page</span>

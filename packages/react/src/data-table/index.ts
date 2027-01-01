@@ -36,7 +36,7 @@ export type { DataTableColumnMeta, DataTableFeatures } from './table-features';
 export { Button } from './ui/button';
 export { Input } from './ui/input';
 export { Checkbox } from './ui/checkbox';
-export { Select } from './ui/select';
+export { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 export { Badge } from './ui/badge';
 export { Separator } from './ui/separator';
 export { Skeleton } from './ui/skeleton';

@@ -33,11 +33,17 @@ export function DataTableError({ error }: { error: ReactNode | DataTableErrors }
 
     return (
         <div className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive" role="alert">
-            {content ?? 'Unable to load table results.'}
+            {content === null || content === undefined || content === '' ? 'Unable to load table results.' : content}
         </div>
     );
 }
 
 function isErrorMap(value: unknown): value is DataTableErrors {
-    return typeof value === 'object' && value !== null && !Array.isArray(value);
+    return (
+        typeof value === 'object' &&
+        value !== null &&
+        !Array.isArray(value) &&
+        Object.getPrototypeOf(value) === Object.prototype &&
+        Object.values(value).every((entry) => typeof entry === 'string')
+    );
 }

@@ -3698,6 +3698,40 @@ describe('useDataTable', () => {
             );
         });
 
+        it('uses newly synchronized filters during out-of-range recovery', () => {
+            const initialData = createMockData();
+            const updatedData = createMockData({
+                meta: {
+                    current_page: 3,
+                    per_page: 25,
+                    from: null,
+                    to: null,
+                    total: 50,
+                    last_page: 2,
+                },
+                query: {
+                    page: 3,
+                    per_page: 25,
+                    search: '',
+                    sort: [],
+                    searches: [],
+                    filters: [{ column: 'status', value: 'active' }],
+                },
+            });
+            const TestWrapper = ({ data }: { data: ReturnType<typeof createMockData> }) => {
+                useDataTable({ data, url: '/users' });
+                return null;
+            };
+            const { rerender } = render(<TestWrapper data={initialData} />);
+
+            rerender(<TestWrapper data={updatedData} />);
+
+            expect(router.visit).toHaveBeenLastCalledWith(
+                expect.stringContaining('filters%5Bstatus%5D=active'),
+                expect.objectContaining({ replace: true })
+            );
+        });
+
         it('does not execute the recovery repeatedly on re-render with the same out-of-range data', () => {
             const TestWrapper = ({ data }: { data: ReturnType<typeof outOfRangeData> }) => {
                 useDataTable({ data });
