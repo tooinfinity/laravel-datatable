@@ -20,12 +20,14 @@ The frontend adapter supports two independent installation models. Choose npm fo
 
 ### npm package
 
-Install the maintained package with its application-level peer dependencies:
+Install the maintained package with React, TanStack Table v9, and Radix Dropdown Menu peers:
 
 ```bash
-npm install @tooinfinity/laravel-datatable-react react react-dom @inertiajs/react @tanstack/react-table @radix-ui/react-dropdown-menu
+npm install @tooinfinity/laravel-datatable-react react react-dom @tanstack/react-table@^9.0.0
 npm install --save-dev @types/react
 ```
+
+`@inertiajs/react` is optional and only required when using the built-in Inertia visit integration. Consumers can instead handle all requests through the `onQueryChange` callback. The package bundles and exports its reusable shadcn-style components; no private component paths, copied source, or consumer `cn` helper are required.
 
 Import the component and public types from the package root:
 
@@ -33,7 +35,7 @@ Import the component and public types from the package root:
 import { DataTable, type DataTableResponse } from '@tooinfinity/laravel-datatable-react';
 ```
 
-Supported peer versions are React/React DOM 19, Inertia React 3, TanStack Table 9, and Radix Dropdown Menu `^2.3.0`. The package ships ESM JavaScript and TypeScript declarations; it currently exposes only the package-root entry point. Its compatibility shims and shared core contract are included in the build, so npm consumers do not need a shadcn setup or a private workspace package. Components are package-managed and receive updates through npm releases.
+Supported peer versions are React/React DOM 19 and TanStack Table 9; Inertia React 3 is optional. Radix primitives and other shadcn component runtime dependencies install with the package. The package ships ESM JavaScript, TypeScript declarations, and package-managed reusable components through the package root.
 
 The components use Tailwind utility classes. With Tailwind CSS v4, register the installed package as a source in your application stylesheet. For `resources/css/app.css`, the path is relative to that stylesheet (adjust it if your stylesheet is elsewhere):
 
@@ -53,7 +55,7 @@ The components use Tailwind utility classes. With Tailwind CSS v4, register the 
 }
 ```
 
-The theme defines the semantic colors used by the components. Adjust these values to match your application. Without the source registration or these color tokens, Tailwind may omit component styles or the semantic color utilities.
+The theme defines the semantic colors used by the components. Adjust these values to match your application. See the [npm package README](https://github.com/tooinfinity/laravel-datatable/blob/main/packages/react/README.md#tailwind-css-4-and-themes) for the complete light/dark token mapping.
 
 ### shadcn registry
 

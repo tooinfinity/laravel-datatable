@@ -19,6 +19,7 @@
     "noUncheckedSideEffectImports": true,
     "paths": {
       "@/*": ["./packages/react/src/*"],
+      "@/components/ui/dropdown-menu": ["./packages/react/src/data-table/ui/dropdown-menu.tsx"],
       "@/components/data-table/contracts": ["./packages/core/src/contracts.ts"],
       "@/components/ui/*": ["./registry/data-table/components/ui/*"],
       "@ui/*": ["./registry/data-table/components/ui/*"]

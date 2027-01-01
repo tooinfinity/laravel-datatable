@@ -2,12 +2,15 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, render } from '@testing-library/react';
 import { router } from '@inertiajs/react';
 import { useDataTable } from './use-data-table';
+import { registerDataTableInertiaVisit } from './use-data-table';
 
 // Only mock Inertia, not TanStack Table - we want the real table implementation
 vi.mock('@inertiajs/react', () => ({
     router: { visit: vi.fn() },
     usePage: () => ({ props: {} }),
 }));
+
+registerDataTableInertiaVisit((url, options) => router.visit(url, options as never));
 
 function createIntegrationData(overrides: Record<string, unknown> = {}) {
     return {

@@ -12,12 +12,13 @@ import {
     TableBody,
     TableRow,
     TableCell,
-} from '@/components/ui/table';
-import { Skeleton } from '@/components/ui/skeleton';
+} from './ui/table';
 import { DataTableToolbar } from './data-table-toolbar';
 import { DataTablePagination } from './data-table-pagination';
 import { DataTableColumnHeader } from './data-table-column-header';
 import { DataTableEmpty } from './data-table-empty';
+import { DataTableActionBar } from './data-table-action-bar';
+import { DataTableError, DataTableLoading } from './data-table-states';
 import { useDataTable, DATA_TABLE_ACTIONS_COLUMN_ID } from './use-data-table';
 import { type DataTableProps } from './types';
 
@@ -41,11 +42,16 @@ const DataTableComponent = forwardRef<HTMLTableElement, DataTableProps<Record<st
             visitOptions,
             url,
             onError,
+            onQueryChange,
+            isLoading: externalLoading = false,
+            error: externalError,
+            selectedActions,
             skeletonRows = 5,
             ...props
         },
         ref
     ) => {
+        const hasExternalError = externalError !== null && externalError !== undefined;
         const mergedVisitOptions = useMemo<DataTableVisitOptions>(
             () => ({
                 ...visitOptions,
@@ -71,6 +77,7 @@ const DataTableComponent = forwardRef<HTMLTableElement, DataTableProps<Record<st
             perPageOptions,
             columnSearches,
             isLoading,
+            error,
         } = useDataTable<Record<string, unknown>>({
             data,
             dataPropName,
@@ -83,6 +90,7 @@ const DataTableComponent = forwardRef<HTMLTableElement, DataTableProps<Record<st
             rowKey,
             enableRowSelection,
             onRowSelectionChange,
+            onQueryChange,
         });
 
         const rows = table.getRowModel().rows;
@@ -107,8 +115,10 @@ const DataTableComponent = forwardRef<HTMLTableElement, DataTableProps<Record<st
                 >
                     {toolbar}
                 </DataTableToolbar>
-                <div className="relative w-full overflow-x-auto rounded-md border">
-                    <Table ref={ref} className="w-full caption-bottom text-sm" aria-busy={isLoading} {...props}>
+                {hasExternalError && <DataTableError error={externalError} />}
+                {!hasExternalError && error && <DataTableError error={error} />}
+                <div className="rounded-md border">
+                    <Table ref={ref} className="w-full caption-bottom text-sm" aria-busy={externalLoading || isLoading} {...props}>
                         <TableHeader>
                             {table.getHeaderGroups().map((headerGroup) => (
                                 <TableRow key={headerGroup.id}>
@@ -123,16 +133,8 @@ const DataTableComponent = forwardRef<HTMLTableElement, DataTableProps<Record<st
                             ))}
                         </TableHeader>
                         <TableBody>
-                            {isLoading ? (
-                                Array.from({ length: skeletonRows }).map((_, rowIndex) => (
-                                    <TableRow key={`skeleton-${rowIndex}`}>
-                                        {Array.from({ length: visibleColumnCount }).map((__, cellIndex) => (
-                                            <TableCell key={cellIndex} className="p-4 align-middle">
-                                                <Skeleton className="h-4 w-full" />
-                                            </TableCell>
-                                        ))}
-                                    </TableRow>
-                                ))
+                            {externalLoading || isLoading ? (
+                                <DataTableLoading rows={skeletonRows} columns={visibleColumnCount} />
                             ) : rows.length === 0 ? (
                                 <DataTableEmpty columns={visibleColumnCount}>
                                     {empty}
@@ -208,6 +210,17 @@ const DataTableComponent = forwardRef<HTMLTableElement, DataTableProps<Record<st
                         </TableBody>
                     </Table>
                 </div>
+                {enableRowSelection && table.getSelectedRowModel().rows.length > 0 && (
+                    <DataTableActionBar
+                        selectedCount={table.getSelectedRowModel().rows.length}
+                        onClearSelection={() => table.resetRowSelection()}
+                    >
+                        {selectedActions?.({
+                            rows: table.getSelectedRowModel().rows.map((row) => row.original),
+                            clearSelection: () => table.resetRowSelection(),
+                        })}
+                    </DataTableActionBar>
+                )}
                 <DataTablePagination
                     currentPage={state.page}
                     perPage={state.perPage}
@@ -217,7 +230,6 @@ const DataTableComponent = forwardRef<HTMLTableElement, DataTableProps<Record<st
                     totalPages={data.meta.last_page}
                     totalItems={data.meta.total}
                     resultRange={data.meta}
-                    selectedCount={table.getSelectedRowModel().rows.length}
                 />
                 {children}
             </div>

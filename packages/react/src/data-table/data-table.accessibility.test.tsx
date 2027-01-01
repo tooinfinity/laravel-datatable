@@ -9,6 +9,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DataTable } from './data-table';
 import { DataTableFilterChip } from './data-table-toolbar';
 import type { DataTableResponse } from './types';
+import { registerDataTableInertiaVisit } from './use-data-table';
 
 vi.unmock('@tanstack/react-table');
 
@@ -18,6 +19,8 @@ vi.mock('@inertiajs/react', () => ({
     },
     usePage: vi.fn(() => ({ props: {} })),
 }));
+
+registerDataTableInertiaVisit((url, options) => router.visit(url, options as never));
 
 // Local test-only mock of the dropdown-menu shim. Mirrors real Radix
 // DropdownMenu behaviour: the trigger toggles the controlled `open` state

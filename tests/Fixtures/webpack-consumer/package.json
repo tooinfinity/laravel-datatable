@@ -1,0 +1,12 @@
+{
+  "name": "laravel-datatable-webpack-consumer",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "webpack --config webpack.config.mjs"
+  },
+  "dependencies": {
+    "webpack": "^5.0.0",
+    "webpack-cli": "^6.0.0"
+  }
+}

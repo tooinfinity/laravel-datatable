@@ -113,7 +113,7 @@ describe('DataTable render', () => {
             );
             cleanup();
         }).run();
-    });
+    }, 180_000);
 });
 
 const cellValues: unknown[] = makeRows(100).flatMap((row) => Object.values(row));

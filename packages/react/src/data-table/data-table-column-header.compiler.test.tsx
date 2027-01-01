@@ -3,6 +3,7 @@ import { router, usePage } from '@inertiajs/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DataTable } from './data-table';
 import type { DataTableResponse } from './types';
+import { registerDataTableInertiaVisit } from './use-data-table';
 
 vi.unmock('@tanstack/react-table');
 
@@ -12,6 +13,8 @@ vi.mock('@inertiajs/react', () => ({
     },
     usePage: vi.fn(() => ({ props: {} })),
 }));
+
+registerDataTableInertiaVisit((url, options) => router.visit(url, options as never));
 
 interface TestRow {
     id: number;

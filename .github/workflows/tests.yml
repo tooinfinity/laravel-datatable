@@ -38,6 +38,9 @@ jobs:
       - name: Run frontend tests
         run: npm run typecheck && npm test && npm run test:compiler
 
+      - name: Verify Webpack consumer without optional Inertia
+        run: npm run test:webpack-consumer
+
       - name: Validate registry
         run: npm run registry:validate
 

@@ -1,7 +1,7 @@
 {
   "name": "@tooinfinity/laravel-datatable-react",
   "version": "1.0.0",
-  "description": "React DataTable adapter for Laravel Inertia applications",
+  "description": "Server-driven DataTable UI for React applications",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -38,10 +38,19 @@
   },
   "peerDependencies": {
     "@inertiajs/react": "^3.0.0",
-    "@radix-ui/react-dropdown-menu": "^2.3.0",
     "@tanstack/react-table": "^9.0.0",
     "@types/react": "^19.0.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@inertiajs/react": {
+      "optional": true
+    }
+  },
+  "dependencies": {
+    "class-variance-authority": "^0.7.1",
+    "lucide-react": "^1.98.0",
+    "radix-ui": "^1.10.1"
   }
 }

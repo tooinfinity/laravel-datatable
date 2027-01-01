@@ -1,7 +1,9 @@
 import React from 'react';
+import { router } from '@inertiajs/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useDataTable } from './use-data-table';
+import { registerDataTableInertiaVisit } from './use-data-table';
 import { DataTableToolbar } from './data-table-toolbar';
 
 vi.mock('@inertiajs/react', () => ({
@@ -11,48 +13,7 @@ vi.mock('@inertiajs/react', () => ({
     usePage: () => ({ props: {} }),
 }));
 
-vi.mock('@tanstack/react-table', () => ({
-    createColumnHelper: () => ({
-        accessor: (key: unknown, options: Record<string, unknown>) => ({
-            ...options,
-            id: options.id ?? 'column',
-            accessorFn: typeof key === 'function' ? key : undefined,
-        }),
-    }),
-    flexRender: (render: (props: unknown) => React.ReactNode, propsArg: unknown) => render?.(propsArg) ?? null,
-    tableFeatures: (features: Record<string, unknown>) => features,
-    columnFilteringFeature: {},
-    columnVisibilityFeature: {},
-    globalFilteringFeature: {},
-    rowPaginationFeature: {},
-    rowSelectionFeature: {},
-    rowSortingFeature: {},
-    metaHelper: () => ({}),
-    useTable: (options: Record<string, unknown>) => {
-        const data: Array<Record<string, unknown>> = options.data ?? [];
-        const getRowId = options.getRowId ?? ((_row: unknown, index: number) => String(index));
-        const rows = data.map((row, index) => {
-            const rowId = getRowId(row, index);
-            return {
-                id: rowId,
-                original: row,
-                index,
-                getIsSelected: () => {
-                    const rowSelection = (options.state?.rowSelection ?? {}) as Record<string, boolean>;
-                    return !!rowSelection[rowId];
-                },
-            };
-        });
-        return {
-            ...options,
-            getHeaderGroups: () => [],
-            getRowModel: () => ({ rows }),
-            getAllLeafColumns: () => options.columns ?? [],
-            state: options.state ?? {},
-            setState: vi.fn(),
-        };
-    },
-}));
+registerDataTableInertiaVisit((url, options) => router.visit(url, options as never));
 
 // Local test-only mock of the dropdown-menu shim. The real shim's
 // DropdownMenuTrigger does not toggle `open`, so the menu would never render
@@ -218,7 +179,6 @@ Object.defineProperty(global, 'location', {
     writable: true,
 });
 
-const { router } = await import('@inertiajs/react');
 
 function createMockData(overrides: Record<string, unknown> = {}) {
     return {
@@ -254,7 +214,7 @@ function createMockData(overrides: Record<string, unknown> = {}) {
 
 /** Reads the column definitions that were handed to the table. */
 function capturedColumns(result: ReturnType<typeof useDataTable>) {
-    return (result.table as unknown as { columns: Array<Record<string, unknown>> }).columns;
+    return (result.table.options as unknown as { columns: Array<Record<string, unknown>> }).columns;
 }
 
 describe('useDataTable', () => {
@@ -623,6 +583,26 @@ describe('useDataTable', () => {
             '/?page=2',
             expect.objectContaining({ only: ['data'] })
         );
+    });
+
+    it('skips a lazy Inertia visit when the table unmounts before the import resolves', async () => {
+        registerDataTableInertiaVisit(null);
+        const initialData = createMockData();
+        let capturedResult: ReturnType<typeof useDataTable> | null = null;
+        const TestWrapper = () => {
+            capturedResult = useDataTable({ data: initialData });
+            return null;
+        };
+        const { unmount } = render(<TestWrapper />);
+
+        act(() => capturedResult!.handlePageChange(2));
+        unmount();
+        await act(async () => {
+            await Promise.resolve();
+        });
+
+        expect(router.visit).not.toHaveBeenCalled();
+        registerDataTableInertiaVisit((url, options) => router.visit(url, options as never));
     });
 
     it('preserves live flat query parameters when visiting a keyed table on the shared page', () => {
@@ -1011,6 +991,65 @@ describe('useDataTable', () => {
             expect.stringContaining('per_page=25'),
             expect.any(Object)
         );
+    });
+
+    it('keeps a pending search on page one when an earlier page response arrives', () => {
+        const onQueryChange = vi.fn();
+        const initialData = createMockData();
+        let capturedResult: ReturnType<typeof useDataTable> | null = null;
+        const TestWrapper = ({ data }: { data: ReturnType<typeof createMockData> }) => {
+            capturedResult = useDataTable({ data, onQueryChange });
+            return null;
+        };
+        const { rerender } = render(<TestWrapper data={initialData} />);
+
+        act(() => capturedResult!.handlePageChange(3));
+        onQueryChange.mockClear();
+        act(() => capturedResult!.handleSearchChange('Ada'));
+        rerender(
+            <TestWrapper
+                data={createMockData({
+                    meta: { ...initialData.meta, current_page: 3, last_page: 5 },
+                    query: { ...initialData.query, page: 3 },
+                })}
+            />
+        );
+
+        act(() => vi.advanceTimersByTime(300));
+
+        expect(onQueryChange).toHaveBeenLastCalledWith(expect.objectContaining({ search: 'Ada', page: 1 }));
+        expect(capturedResult!.state.page).toBe(1);
+    });
+
+    it('preserves a pending column clear when an earlier response arrives', () => {
+        const responseData = createMockData({
+            meta: { ...createMockData().meta, current_page: 2, last_page: 4 },
+            query: {
+                ...createMockData().query,
+                page: 2,
+                filters: [{ column: 'status', value: 'active' }],
+            },
+        });
+        const onQueryChange = vi.fn();
+        let capturedResult: ReturnType<typeof useDataTable> | null = null;
+        const TestWrapper = ({ data }: { data: ReturnType<typeof createMockData> }) => {
+            capturedResult = useDataTable({ data, onQueryChange });
+            return null;
+        };
+        const { rerender } = render(<TestWrapper data={responseData} />);
+
+        act(() => capturedResult!.handleClearColumnFilter('status'));
+        rerender(
+            <TestWrapper
+                data={createMockData({
+                    meta: { ...responseData.meta, current_page: 2 },
+                    query: { ...responseData.query, page: 2 },
+                })}
+            />
+        );
+        act(() => vi.advanceTimersByTime(300));
+
+        expect(onQueryChange).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1, filters: {} }));
     });
 
     it('overrides query parameters already present on the configured URL', () => {
@@ -3601,6 +3640,31 @@ describe('useDataTable', () => {
             );
         });
 
+        it('recovers once under Strict Mode while the lazy Inertia import resolves', async () => {
+            registerDataTableInertiaVisit(null);
+            const data = outOfRangeData();
+            const TestWrapper = () => {
+                useDataTable({ data });
+                return null;
+            };
+
+            try {
+                render(
+                    <React.StrictMode>
+                        <TestWrapper />
+                    </React.StrictMode>
+                );
+                await act(async () => {
+                    await Promise.resolve();
+                });
+
+                expect(router.visit).toHaveBeenCalledTimes(1);
+                expect(router.visit).toHaveBeenCalledWith('/?page=2', expect.objectContaining({ replace: true }));
+            } finally {
+                registerDataTableInertiaVisit((url, options) => router.visit(url, options as never));
+            }
+        });
+
         it('does not navigate when the current page is already valid', () => {
             const TestWrapper = ({ data }: { data: ReturnType<typeof validData> }) => {
                 useDataTable({ data });
@@ -3735,6 +3799,40 @@ describe('useDataTable', () => {
             expect(router.visit).toHaveBeenLastCalledWith(
                 expect.stringContaining('page=2'),
                 expect.any(Object)
+            );
+        });
+
+        it('uses newly synchronized filters during out-of-range recovery', () => {
+            const initialData = createMockData();
+            const updatedData = createMockData({
+                meta: {
+                    current_page: 3,
+                    per_page: 25,
+                    from: null,
+                    to: null,
+                    total: 50,
+                    last_page: 2,
+                },
+                query: {
+                    page: 3,
+                    per_page: 25,
+                    search: '',
+                    sort: [],
+                    searches: [],
+                    filters: [{ column: 'status', value: 'active' }],
+                },
+            });
+            const TestWrapper = ({ data }: { data: ReturnType<typeof createMockData> }) => {
+                useDataTable({ data, url: '/users' });
+                return null;
+            };
+            const { rerender } = render(<TestWrapper data={initialData} />);
+
+            rerender(<TestWrapper data={updatedData} />);
+
+            expect(router.visit).toHaveBeenLastCalledWith(
+                expect.stringContaining('filters%5Bstatus%5D=active'),
+                expect.objectContaining({ replace: true })
             );
         });
 

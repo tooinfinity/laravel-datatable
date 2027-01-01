@@ -32,7 +32,18 @@ export default function UsersPage({ users }: { users: DataTableResponse<User> })
 }
 ```
 
-`dataPropName` should match the Inertia page prop so partial reloads request the correct table data. It defaults to `data`.
+For transport-independent fetching, provide `onQueryChange`; it receives the next server query state and never performs a request itself. The consumer supplies the accepted response again through `data` and may control `isLoading` and `error`.
+
+```tsx
+<DataTable
+    data={users}
+    onQueryChange={(query) => fetchUsers(query)}
+    isLoading={isLoading}
+    error={error}
+/>
+```
+
+For the optional Inertia integration, omit `onQueryChange`; `dataPropName` should match the page prop so partial reloads request the correct table data. It defaults to `data`.
 
 ## Customize columns and rows
 

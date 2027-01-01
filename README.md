@@ -32,9 +32,11 @@ Choose one of the following installation methods.
 Install the React adapter and its peer dependencies (installing the compatible release range):
 
 ```bash
-npm install @tooinfinity/laravel-datatable-react@^1.0.0 react react-dom @inertiajs/react @tanstack/react-table@^9.0.0 @radix-ui/react-dropdown-menu@^2.3.0
+npm install @tooinfinity/laravel-datatable-react@^1.0.0 react react-dom @tanstack/react-table@^9.0.0
 npm install -D @types/react
 ```
+
+`@inertiajs/react` is optional and only needed for the built-in Inertia visit integration. The npm package bundles its reusable UI components; consumers do not need to copy component files or configure a registry.
 
 The `@tooinfinity/laravel-datatable-react` package follows semantic versioning; the command installs the compatible `1.x` release range.
 
@@ -53,7 +55,7 @@ With Tailwind CSS 4, register the package in your application stylesheet. For `r
 @source "../../node_modules/@tooinfinity/laravel-datatable-react";
 ```
 
-The components use semantic color tokens such as `bg-primary` and `text-muted-foreground`; see the [Tailwind setup guide](https://tooinfinity.github.io/laravel-datatable/getting-started.html#npm-package) to define them.
+The components use semantic color tokens. See the [React package guide](packages/react/README.md#tailwind-css-4-and-themes) for the full Tailwind CSS 4 source registration and light/dark token setup.
 
 #### Compatibility
 
@@ -172,7 +174,7 @@ export default function Index({ users }: Props) {
 }
 ```
 
-The component handles pagination, sorting, searching, and filtering through Inertia visits. `dataPropName` should match the Inertia page prop so partial reloads refresh the table.
+The component can emit query changes with `onQueryChange`, leaving all fetching to the consumer. Existing Inertia applications can omit that callback to use the optional Inertia integration; in that case `dataPropName` should match the page prop so partial reloads refresh the table.
 
 ## Documentation
 

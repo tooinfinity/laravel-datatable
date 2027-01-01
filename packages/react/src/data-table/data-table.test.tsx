@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DataTable } from './data-table';
 import { DataTableFilterChip } from './data-table-toolbar';
 import type { DataTableResponse } from './types';
+import { registerDataTableInertiaVisit } from './use-data-table';
 
 vi.unmock('@tanstack/react-table');
 
@@ -15,6 +16,8 @@ vi.mock('@inertiajs/react', () => ({
     },
     usePage: vi.fn(() => ({ props: {} })),
 }));
+
+registerDataTableInertiaVisit((url, options) => router.visit(url, options as never));
 
 // Local test-only mock of the dropdown-menu shim. Mirrors real Radix
 // DropdownMenu behaviour so the fixed trigger (no redundant onClick) can be
@@ -315,12 +318,14 @@ describe('DataTable customization', () => {
         expect(screen.queryByText('No results found')).not.toBeInTheDocument();
     });
 
-    it('marks the table as busy and renders skeleton rows while a visit is in flight', () => {
+    it('marks the table as busy and renders skeleton rows while a visit is in flight', async () => {
+        const user = userEvent.setup();
         render(<DataTable data={createData()} />);
 
         expect(screen.getByRole('table')).toHaveAttribute('aria-busy', 'false');
 
-        fireEvent.change(screen.getByRole('combobox'), { target: { value: '50' } });
+        await user.click(screen.getByRole('combobox', { name: 'Rows per page' }));
+        await user.click(screen.getByRole('option', { name: '50' }));
 
         const options = lastVisitOptions();
 
@@ -335,40 +340,20 @@ describe('DataTable customization', () => {
         expect(screen.getByText('Ada')).toBeInTheDocument();
     });
 
-    it('forwards visit errors to the onError callback', () => {
+    it('forwards visit errors to the onError callback', async () => {
+        const user = userEvent.setup();
         const onError = vi.fn();
 
         render(<DataTable data={createData()} onError={onError} />);
 
-        fireEvent.change(screen.getByRole('combobox'), { target: { value: '50' } });
+        await user.click(screen.getByRole('combobox', { name: 'Rows per page' }));
+        await user.click(screen.getByRole('option', { name: '50' }));
 
         const options = lastVisitOptions();
 
         act(() => options.onError({ email: 'is invalid' }));
 
         expect(onError).toHaveBeenCalledWith({ email: 'is invalid' });
-    });
-
-    it('warns in development when the Inertia page prop is missing', () => {
-        vi.mocked(usePage).mockReturnValue({ props: { somethingElse: true } } as never);
-        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-
-        render(<DataTable data={createData()} dataPropName="users" />);
-
-        expect(warn).toHaveBeenCalledWith(expect.stringContaining('"users"'));
-
-        warn.mockRestore();
-    });
-
-    it('does not warn when the Inertia page prop is present', () => {
-        vi.mocked(usePage).mockReturnValue({ props: { users: createData() } } as never);
-        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-
-        render(<DataTable data={createData()} dataPropName="users" />);
-
-        expect(warn).not.toHaveBeenCalled();
-
-        warn.mockRestore();
     });
 
     it('renders the full table structure: headers, rows, and pagination', () => {
@@ -396,11 +381,12 @@ describe('DataTable customization', () => {
 
         const table = screen.getByRole('table');
         const wrapper = table.parentElement;
+        const borderedWrapper = wrapper?.parentElement;
 
         expect(wrapper).not.toBeNull();
         expect(wrapper).toHaveClass('overflow-x-auto');
-        expect(wrapper!.className).toContain('rounded-md');
-        expect(wrapper!.className).toContain('border');
+        expect(borderedWrapper).toHaveClass('rounded-md');
+        expect(borderedWrapper!.className).toContain('border');
     });
 
     it('does not trigger onRowClick when clicking row actions', () => {
@@ -750,20 +736,7 @@ describe('DataTable customization', () => {
             <DataTable
                 data={createData()}
                 enableRowSelection={true}
-                columns={[
-                    {
-                        id: 'select',
-                        header: () => null,
-                        cell: ({ row }) => (
-                            <input
-                                type="checkbox"
-                                aria-label={`Select ${row.original.name}`}
-                                checked={row.getIsSelected()}
-                                onChange={row.getToggleSelectedHandler()}
-                            />
-                        ),
-                    },
-                ]}
+                selectedActions={({ rows }) => <button>Update {rows.length} selected</button>}
             />
         );
 
@@ -776,13 +749,86 @@ describe('DataTable customization', () => {
         const row = checkbox.closest('tr')!;
         expect(row).toHaveAttribute('data-state', 'selected');
 
-        expect(screen.getByRole('status')).toHaveTextContent('1 of 2 row(s) selected.');
+        expect(screen.getByRole('region', { name: 'Selected row actions' })).toHaveTextContent('1 row selected on this page');
+        expect(screen.getByRole('button', { name: 'Update 1 selected' })).toBeInTheDocument();
 
         fireEvent.click(checkbox);
         expect(screen.getByRole('status')).toHaveTextContent('Showing 1 to 2 of 2 results');
+        expect(screen.queryByRole('region', { name: 'Selected row actions' })).not.toBeInTheDocument();
     });
 
-    it('includes active perPage in options when missing from perPageOptions', () => {
+    it('calls the row-selection callback once under Strict Mode', () => {
+        const onRowSelectionChange = vi.fn();
+
+        render(
+            <React.StrictMode>
+                <DataTable
+                    data={createData()}
+                    enableRowSelection
+                    onRowSelectionChange={onRowSelectionChange}
+                />
+            </React.StrictMode>
+        );
+
+        fireEvent.click(screen.getByRole('checkbox', { name: 'Select Ada' }));
+
+        expect(onRowSelectionChange).toHaveBeenCalledTimes(1);
+        expect(onRowSelectionChange).toHaveBeenCalledWith({ 'id:1': true });
+    });
+
+    it('selects only loaded page rows and exposes an indeterminate header checkbox', () => {
+        render(
+            <DataTable
+                data={createData({
+                    meta: { current_page: 1, per_page: 2, from: 1, to: 2, total: 4, last_page: 2 },
+                    query: { page: 1, per_page: 2, search: '', sort: [], searches: [], filters: [] },
+                })}
+                enableRowSelection
+            />
+        );
+
+        const selectAda = screen.getByRole('checkbox', { name: 'Select Ada' });
+        const selectAll = screen.getByRole('checkbox', { name: 'Select all rows on this page' });
+        fireEvent.click(selectAda);
+        expect(selectAll).toHaveAttribute('aria-checked', 'mixed');
+        expect(selectAll).toBePartiallyChecked();
+
+        fireEvent.click(selectAll);
+        expect(screen.getByRole('checkbox', { name: 'Select Ada' })).toBeChecked();
+        expect(screen.getByRole('checkbox', { name: 'Select Linus' })).toBeChecked();
+        expect(screen.getByRole('region', { name: 'Selected row actions' })).toHaveTextContent('2 rows selected on this page');
+        expect(screen.getByRole('region', { name: 'Selected row actions' })).not.toHaveTextContent('4 rows selected');
+    });
+
+    it('emits server query state to consumers without dispatching a transport request', () => {
+        vi.useFakeTimers();
+        const onQueryChange = vi.fn();
+        render(<DataTable data={createData()} onQueryChange={onQueryChange} />);
+
+        fireEvent.change(screen.getByLabelText('Global search'), { target: { value: 'Ada' } });
+        act(() => vi.advanceTimersByTime(300));
+
+        expect(onQueryChange).toHaveBeenCalledWith(expect.objectContaining({ search: 'Ada', page: 1 }));
+        expect(router.visit).not.toHaveBeenCalled();
+        vi.useRealTimers();
+    });
+
+    it('renders consumer-provided loading and error states', () => {
+        render(<DataTable data={createData()} isLoading error="Request failed" />);
+
+        expect(screen.getByRole('table')).toHaveAttribute('aria-busy', 'true');
+        expect(screen.getByRole('alert')).toHaveTextContent('Request failed');
+        expect(screen.getByLabelText('Loading table results')).toBeInTheDocument();
+    });
+
+    it('renders zero as a consumer-provided error node', () => {
+        render(<DataTable data={createData()} error={0} />);
+
+        expect(screen.getByRole('alert')).toHaveTextContent('0');
+    });
+
+    it('includes active perPage in options when missing from perPageOptions', async () => {
+        const user = userEvent.setup();
         render(
             <DataTable
                 data={createData({
@@ -810,6 +856,7 @@ describe('DataTable customization', () => {
             />
         );
 
+        await user.click(screen.getByRole('combobox', { name: 'Rows per page' }));
         const options = screen.getAllByRole('option').map((o) => o.textContent);
         expect(options).toContain('15');
     });

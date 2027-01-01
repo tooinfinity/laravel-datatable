@@ -2,7 +2,7 @@
 
 import { type ReactTable, type Column, type RowData } from '@tanstack/react-table';
 import type { DataTableFeatures } from './table-features';
-import { Button } from '@/components/ui/button';
+import { Button } from './ui/button';
 import {
     DropdownMenu,
     DropdownMenuCheckboxItem,
@@ -47,23 +47,11 @@ export function DataTableColumnVisibility<TData extends RowData>({
                     {columns.map((column: Column<DataTableFeatures, TData, unknown>) => (
                         <DropdownMenuCheckboxItem
                             key={column.id}
-                            className="flex items-center gap-2 px-2 py-1 text-sm cursor-pointer rounded-sm hover:bg-accent"
+                            className="flex items-center gap-2 pr-2 py-1 text-sm cursor-pointer rounded-sm hover:bg-accent"
                             checked={column.getIsVisible()}
                             onCheckedChange={(checked: boolean) => column.toggleVisibility(checked)}
                             onSelect={(event) => event.preventDefault()}
                         >
-                            <span
-                                aria-hidden="true"
-                                className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border border-primary ${
-                                    column.getIsVisible() ? 'bg-primary text-primary-foreground' : 'bg-transparent'
-                                }`}
-                            >
-                                {column.getIsVisible() && (
-                                    <svg className="h-3 w-3" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                                        <path d="m3.5 8 3 3 6-6" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
-                                    </svg>
-                                )}
-                            </span>
                             <span className="truncate">{column.columnDef.header as string}</span>
                         </DropdownMenuCheckboxItem>
                     ))}

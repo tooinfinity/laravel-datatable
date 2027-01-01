@@ -10,33 +10,6 @@ vi.mock('@inertiajs/react', () => ({
   }),
 }));
 
-// Mock TanStack Table v9
-vi.mock('@tanstack/react-table', () => ({
-  createColumnHelper: () => ({
-    accessor: (key: unknown, options: Record<string, unknown>) => ({
-      ...options,
-      id: options.id ?? 'column',
-      accessorFn: typeof key === 'function' ? key : undefined,
-    }),
-  }),
-  flexRender: (render: ((props: unknown) => React.ReactNode) | null, props: unknown) => render?.(props) ?? null,
-  tableFeatures: (features: Record<string, unknown>) => features,
-  columnFilteringFeature: {},
-  columnVisibilityFeature: {},
-  globalFilteringFeature: {},
-  rowPaginationFeature: {},
-  rowSelectionFeature: {},
-  rowSortingFeature: {},
-  metaHelper: () => ({}),
-  useTable: () => ({
-    getHeaderGroups: () => [],
-    getRowModel: () => ({ rows: [] }),
-    getAllLeafColumns: () => [],
-    state: {},
-    setState: vi.fn(),
-  }),
-}));
-
 // Mock window.location
 Object.defineProperty(global, 'location', {
   value: {

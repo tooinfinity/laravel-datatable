@@ -1,7 +1,7 @@
 'use client';
 
-import { Button } from '@/components/ui/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Button } from './ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 
 import type { DataTableMeta } from './types';
 
@@ -70,19 +70,16 @@ export function DataTablePagination({
                             <label htmlFor="per-page" className="text-sm font-medium text-muted-foreground whitespace-nowrap">
                                 Rows per page
                             </label>
-                            <Select
-                                value={String(perPage)}
-                                onValueChange={(value: string) => onPerPageChange(Number(value))}
-                            >
-                                <SelectTrigger id="per-page" aria-label="Rows per page" className="h-8 w-[72px]">
-                                    <SelectValue placeholder={String(perPage)} />
+                            <Select value={String(perPage)} onValueChange={(value) => onPerPageChange(Number(value))}>
+                                <SelectTrigger id="per-page" aria-label="Rows per page" className="w-[72px]">
+                                    <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent side="top">
-                                    {effectivePerPageOptions.map((option) => (
-                                        <SelectItem key={String(option)} value={String(option)}>
-                                            {option}
-                                        </SelectItem>
-                                    ))}
+                                {effectivePerPageOptions.map((option) => (
+                                    <SelectItem key={String(option)} value={String(option)}>
+                                        {option}
+                                    </SelectItem>
+                                ))}
                                 </SelectContent>
                             </Select>
                         </div>

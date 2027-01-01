@@ -10,7 +10,7 @@ export default defineConfig({
   plugins: [react()],
   resolve: {
     alias: {
-      '@/components/ui/dropdown-menu': path.resolve(__dirname, './packages/react/src/data-table/npm-dropdown-menu.tsx'),
+      '@/components/ui/dropdown-menu': path.resolve(__dirname, './packages/react/src/data-table/ui/dropdown-menu.tsx'),
       '@/components/ui': path.resolve(__dirname, './registry/data-table/components/ui'),
       '@/components/data-table/contracts': path.resolve(__dirname, './packages/core/src/contracts.ts'),
       '@ui': path.resolve(__dirname, './registry/data-table/components/ui'),
@@ -29,7 +29,9 @@ export default defineConfig({
         'react-dom',
         '@inertiajs/react',
         '@tanstack/react-table',
-        '@radix-ui/react-dropdown-menu',
+        'radix-ui',
+        'class-variance-authority',
+        'lucide-react',
       ],
       output: {
         globals: {
@@ -37,7 +39,6 @@ export default defineConfig({
           'react-dom': 'ReactDOM',
           '@inertiajs/react': 'InertiaReact',
           '@tanstack/react-table': 'TanStackReactTable',
-          '@radix-ui/react-dropdown-menu': 'RadixDropdownMenu',
         },
       },
     },
