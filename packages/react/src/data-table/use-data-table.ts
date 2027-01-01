@@ -588,12 +588,18 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
                 return;
             }
 
-            void import('@inertiajs/react').then(({ router }) => router.visit(visitUrl, inertiaOptions as never)).catch((error: unknown) => {
-                const networkError = error instanceof Error ? error : new Error(String(error));
-                settlePendingEndpoint();
-                setIsLoading(false);
-                visitOptions?.onNetworkError?.(networkError);
-            });
+            const visitWithInertia = async () => {
+                try {
+                    const { router } = await import('@inertiajs/react');
+                    router.visit(visitUrl, inertiaOptions as never);
+                } catch (error: unknown) {
+                    const networkError = error instanceof Error ? error : new Error(String(error));
+                    settlePendingEndpoint();
+                    setIsLoading(false);
+                    visitOptions?.onNetworkError?.(networkError);
+                }
+            };
+            void visitWithInertia();
         },
         [dataPropName, visitOptions, url, KEYS, initialData.query, queryKey, onQueryChange]
     );
@@ -787,9 +793,10 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
         const shouldSyncSearch = !searchTimerPending;
         const shouldSyncSearches = !searchesTimersPending;
         const shouldSyncFilters = !filtersTimersPending;
+        const hasPendingDebouncedQuery = searchTimerPending || searchesTimersPending || filtersTimersPending;
 
         updateState((prev) => ({
-            page: initialData.query.page,
+            page: hasPendingDebouncedQuery ? prev.page : initialData.query.page,
             perPage: initialData.query.per_page,
             search: shouldSyncSearch ? incomingSearch : prev.search,
             sort: initialData.query.sort.map((s) => ({
@@ -807,7 +814,7 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
             }))
         );
         setPagination({
-            pageIndex: initialData.query.page - 1,
+            pageIndex: (hasPendingDebouncedQuery ? stateRef.current.page : initialData.query.page) - 1,
             pageSize: initialData.query.per_page,
         });
 

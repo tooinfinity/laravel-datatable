@@ -973,6 +973,34 @@ describe('useDataTable', () => {
         );
     });
 
+    it('keeps a pending search on page one when an earlier page response arrives', () => {
+        const onQueryChange = vi.fn();
+        const initialData = createMockData();
+        let capturedResult: ReturnType<typeof useDataTable> | null = null;
+        const TestWrapper = ({ data }: { data: ReturnType<typeof createMockData> }) => {
+            capturedResult = useDataTable({ data, onQueryChange });
+            return null;
+        };
+        const { rerender } = render(<TestWrapper data={initialData} />);
+
+        act(() => capturedResult!.handlePageChange(3));
+        onQueryChange.mockClear();
+        act(() => capturedResult!.handleSearchChange('Ada'));
+        rerender(
+            <TestWrapper
+                data={createMockData({
+                    meta: { ...initialData.meta, current_page: 3, last_page: 5 },
+                    query: { ...initialData.query, page: 3 },
+                })}
+            />
+        );
+
+        act(() => vi.advanceTimersByTime(300));
+
+        expect(onQueryChange).toHaveBeenLastCalledWith(expect.objectContaining({ search: 'Ada', page: 1 }));
+        expect(capturedResult!.state.page).toBe(1);
+    });
+
     it('overrides query parameters already present on the configured URL', () => {
         const initialData = createMockData({
             query: { ...createMockData().query, page: 3 },

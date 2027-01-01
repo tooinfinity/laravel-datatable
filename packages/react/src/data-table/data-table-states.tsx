@@ -39,11 +39,13 @@ export function DataTableError({ error }: { error: ReactNode | DataTableErrors }
 }
 
 function isErrorMap(value: unknown): value is DataTableErrors {
+    const prototype = typeof value === 'object' && value !== null ? Object.getPrototypeOf(value) : undefined;
+
     return (
         typeof value === 'object' &&
         value !== null &&
         !Array.isArray(value) &&
-        Object.getPrototypeOf(value) === Object.prototype &&
+        (prototype === Object.prototype || prototype === null) &&
         Object.values(value).every((entry) => typeof entry === 'string')
     );
 }

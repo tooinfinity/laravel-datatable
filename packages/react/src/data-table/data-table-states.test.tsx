@@ -26,4 +26,13 @@ describe('DataTableError', () => {
 
         expect(screen.getByRole('alert')).toHaveTextContent('Unable to load table results.');
     });
+
+    it('renders null-prototype error maps', () => {
+        const error = Object.assign(Object.create(null) as Record<string, string>, {
+            field: 'Request failed',
+        });
+        render(<DataTableError error={error} />);
+
+        expect(screen.getByRole('alert')).toHaveTextContent('Request failed');
+    });
 });
