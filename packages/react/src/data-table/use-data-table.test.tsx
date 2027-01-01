@@ -585,6 +585,26 @@ describe('useDataTable', () => {
         );
     });
 
+    it('skips a lazy Inertia visit when the table unmounts before the import resolves', async () => {
+        registerDataTableInertiaVisit(null);
+        const initialData = createMockData();
+        let capturedResult: ReturnType<typeof useDataTable> | null = null;
+        const TestWrapper = () => {
+            capturedResult = useDataTable({ data: initialData });
+            return null;
+        };
+        const { unmount } = render(<TestWrapper />);
+
+        act(() => capturedResult!.handlePageChange(2));
+        unmount();
+        await act(async () => {
+            await Promise.resolve();
+        });
+
+        expect(router.visit).not.toHaveBeenCalled();
+        registerDataTableInertiaVisit((url, options) => router.visit(url, options as never));
+    });
+
     it('preserves live flat query parameters when visiting a keyed table on the shared page', () => {
         global.location.pathname = '/dashboard';
         global.location.search = '?page=4&search=alice&users%5Bpage%5D=1';

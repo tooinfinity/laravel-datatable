@@ -71,6 +71,7 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
 }: DataTableOptions<TData>) {
     const debounceTimersRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
     const sortingRef = useRef<SortingState>([]);
+    const inertiaVisitGenerationRef = useRef(0);
     // Effective query params for an explicit endpoint URL, retained across
     // sequential visits so search→pagination and clear→pagination keep their
     // related parameters instead of rebuilding from the configured URL each
@@ -102,6 +103,14 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
             initialData.query.filters.map((f) => [f.column, f.value])
         ),
     });
+
+    useIsomorphicLayoutEffect(() => {
+        inertiaVisitGenerationRef.current += 1;
+        return () => {
+            inertiaVisitGenerationRef.current += 1;
+        };
+    }, [url]);
+
     const stateRef = useRef(state);
     const updateState = useCallback((updater: StateUpdater<DataTableState>) => {
         const next = typeof updater === 'function' ? updater(stateRef.current) : updater;
@@ -588,11 +597,18 @@ export function useDataTable<TData extends RowData = Record<string, unknown>>({
                 return;
             }
 
+            const visitGeneration = inertiaVisitGenerationRef.current;
             const visitWithInertia = async () => {
                 try {
                     const { router } = await import('@inertiajs/react');
+                    if (visitGeneration !== inertiaVisitGenerationRef.current) {
+                        return;
+                    }
                     router.visit(visitUrl, inertiaOptions as never);
                 } catch (error: unknown) {
+                    if (visitGeneration !== inertiaVisitGenerationRef.current) {
+                        return;
+                    }
                     const networkError = error instanceof Error ? error : new Error(String(error));
                     settlePendingEndpoint();
                     setIsLoading(false);
